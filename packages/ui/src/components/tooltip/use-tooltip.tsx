@@ -8,7 +8,7 @@ import {
 	machine
 } from '@zag-js/tooltip'
 import { useId } from 'react'
-import type { InferUserProps } from '../../infer-types'
+import type { UserProps } from '../../types/infer-types'
 
 declare module '@zag-js/tooltip' {
 	export interface ElementIds {
@@ -38,7 +38,7 @@ type TooltipApi<T extends PropTypes = PropTypes> = Api<T> & {
 }
 export type UseTooltipReturn<T extends PropTypes = PropTypes> = TooltipApi<T>
 
-export type TooltipUserProps = InferUserProps<Machine>
+export type TooltipUserProps = UserProps<Machine>
 
 export type UseTooltipProps = TooltipUserProps & {}
 export const useTooltip = (props: UseTooltipProps): UseTooltipReturn => {

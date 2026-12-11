@@ -3,6 +3,7 @@ import { dialogSlotRecipe } from './dialog'
 import { menuSlotRecipe } from './menu'
 import { popoverSlotRecipe } from './popover'
 import { radioGroupSlotRecipe } from './radio-group'
+import { selectSlotRecipe } from './select'
 import { textInputRecipe } from './text-input'
 import { tooltipSlotRecipe } from './tooltip'
 
@@ -12,6 +13,7 @@ const slotRecipes = {
 	menuSlotRecipe,
 	popoverSlotRecipe,
 	radioGroupSlotRecipe,
+	selectSlotRecipe,
 	textInputRecipe,
 	tooltipSlotRecipe
 }

@@ -18,7 +18,7 @@ import {
 } from '@zag-js/react'
 import { createSplitProps } from '@zag-js/utils'
 import { type EffectCallback, useId, useMemo, useState } from 'react'
-import type { InferUserProps } from '../../infer-types'
+import type { UserProps } from '../../types/infer-types'
 
 declare module '@zag-js/radio-group' {
 	export interface ElementIds {
@@ -58,7 +58,7 @@ export type UseRadioGroupReturn<T extends PropTypes = PropTypes> = {
 	}
 }
 
-export type RadioGroupUserProps = InferUserProps<Machine>
+export type RadioGroupUserProps = UserProps<Machine>
 
 export type UseRadioGroupProps = RadioGroupUserProps & {}
 export function useRadioGroup(props: UseRadioGroupProps): UseRadioGroupReturn {

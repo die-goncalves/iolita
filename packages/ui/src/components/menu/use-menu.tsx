@@ -23,7 +23,7 @@ import {
 } from '@zag-js/react'
 import { isFunction } from '@zag-js/utils'
 import { useId } from 'react'
-import type { InferUserProps } from '../../infer-types'
+import type { UserProps } from '../../types/infer-types'
 
 function getContentId(ctx: Scope): string {
 	return ctx.ids?.content ?? `menu:${ctx.id}:content`
@@ -154,7 +154,7 @@ export type UseMenuReturn<T extends PropTypes = PropTypes> = {
 	service: Service
 }
 
-export type MenuUserProps = InferUserProps<Machine>
+export type MenuUserProps = UserProps<Machine>
 
 export type UseMenuProps = MenuUserProps & {}
 export const useMenu = (props: UseMenuProps): UseMenuReturn => {

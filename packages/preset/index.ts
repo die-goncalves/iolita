@@ -24,6 +24,7 @@ const preset = definePreset({
 				menu: slotRecipes.menuSlotRecipe,
 				popover: slotRecipes.popoverSlotRecipe,
 				radioGroup: slotRecipes.radioGroupSlotRecipe,
+				select: slotRecipes.selectSlotRecipe,
 				textInput: slotRecipes.textInputRecipe,
 				tooltip: slotRecipes.tooltipSlotRecipe
 			},
