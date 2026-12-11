@@ -6,9 +6,9 @@ import {
 	useMachine
 } from '@zag-js/react'
 import { useId } from 'react'
-import type { InferUserProps } from '../../infer-types'
+import type { UserProps } from '../../types/infer-types'
 
-export type PopoverUserProps = InferUserProps<Machine>
+export type PopoverUserProps = UserProps<Machine>
 
 export type UsePopoverProps = PopoverUserProps & {}
 export const usePopover = (props: UsePopoverProps): Api<PropTypes> => {

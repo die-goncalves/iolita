@@ -13,7 +13,7 @@ import {
 } from '@zag-js/react'
 import { createSplitProps } from '@zag-js/utils'
 import { useId } from 'react'
-import type { InferUserProps } from '../../infer-types'
+import type { UserProps } from '../../types/infer-types'
 import { useCheckboxGroupContext } from './use-checkbox-group-context'
 
 type CheckboxApi<T extends PropTypes = PropTypes> = Api<T>
@@ -24,7 +24,7 @@ export type UseCheckboxReturn<T extends PropTypes = PropTypes> = {
 	}
 }
 
-export type CheckboxUserProps = InferUserProps<Machine>
+export type CheckboxUserProps = UserProps<Machine>
 
 export const splitCheckboxProps = createSplitProps<CheckboxUserProps>(props)
 

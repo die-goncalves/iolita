@@ -13,7 +13,7 @@ import {
 	useMachine
 } from '@zag-js/react'
 import { useId } from 'react'
-import type { InferUserProps } from '../../infer-types'
+import type { UserProps } from '../../types/infer-types'
 
 const parts = anatomy.extendWith('action', 'headline').build()
 
@@ -28,7 +28,7 @@ export type DialogApi<T extends PropTypes = PropTypes> = Api<T> & {
 	getActionProps: () => T['element']
 }
 
-type BaseUserProps = InferUserProps<Machine>
+type BaseUserProps = UserProps<Machine>
 type BaseUserPropsObject = NonNullable<BaseUserProps>
 
 export type DialogUserProps = Omit<BaseUserPropsObject, 'ids'>

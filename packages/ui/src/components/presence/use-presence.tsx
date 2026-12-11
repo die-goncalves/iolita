@@ -1,12 +1,12 @@
 import { connect, type Machine, machine } from '@zag-js/presence'
 import { normalizeProps, useMachine } from '@zag-js/react'
-import type { InferUserProps } from '../../infer-types'
+import type { UserProps } from '../../types/infer-types'
 import type {
 	PresenceContextProps,
 	PresenceProps
 } from './use-presence-context'
 
-export type PresenceUserProps = InferUserProps<Machine>
+export type PresenceUserProps = UserProps<Machine>
 
 export type UsePresenceProps = PresenceUserProps & {
 	unmountOnExit?: boolean | undefined
