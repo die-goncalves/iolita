@@ -6,6 +6,7 @@ type Optional<T> = {
 }
 
 const MenuParentContext = createContext<Optional<UseMenuReturn>>({})
+MenuParentContext.displayName = 'MenuParentContext'
 
 type MenuParentProviderProps = Optional<UseMenuReturn> & {
 	children: ReactNode

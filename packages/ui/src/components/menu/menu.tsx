@@ -1,7 +1,8 @@
 import { cx } from '@iolita/styled-system/css'
-import type { MenuVariantProps } from '@iolita/styled-system/recipes'
+import { type MenuVariantProps, menu } from '@iolita/styled-system/recipes'
 import * as zMenu from '@zag-js/menu'
 import { mergeProps } from '@zag-js/react'
+import { createSplitProps } from '@zag-js/utils'
 import {
 	type ComponentPropsWithoutRef,
 	forwardRef,
@@ -11,32 +12,40 @@ import {
 } from 'react'
 import { Slot } from '../../utils/slot'
 import { useEffectOnce } from '../../utils/use-effect-once'
-import { type MenuUserProps, type UseMenuReturn, useMenu } from './use-menu'
-import { MenuProvider, useMenuContext } from './use-menu-context'
+import { MenuProvider, useMenuContext } from './menu-context'
 import {
-	ItemGroupContext,
-	useItemGroupContext
-} from './use-menu-item-group-context'
+	MenuItemGroupContext,
+	useMenuItemGroupContext
+} from './menu-item-group-context'
 import {
 	MenuOptionItemProvider,
 	useMenuOptionItemContext
-} from './use-menu-option-item-context'
-import {
-	MenuParentProvider,
-	useMenuParentContext
-} from './use-menu-parent-context'
+} from './menu-option-item-context'
+import { MenuParentProvider, useMenuParentContext } from './menu-parent-context'
+import { MenuStyleProvider, useMenuStyleContext } from './menu-style-context'
 import {
 	MenuTriggerItemProvider,
 	useMenuTriggerItemContext
-} from './use-menu-trigger-item-context'
+} from './menu-trigger-item-context'
+import {
+	propKeys,
+	type UseMenuProps,
+	type UseMenuReturn,
+	useMenu
+} from './use-menu'
 
-type RootProviderProps = UseMenuReturn &
-	MenuVariantProps & {
-		children?: ReactNode | (({ open }: { open: boolean }) => ReactNode)
-	}
-export function RootProvider({ gap, children, ...props }: RootProviderProps) {
+type RootProviderProps = MenuVariantProps & {
+	children?: ReactNode | (({ open }: { open: boolean }) => ReactNode)
+	value: UseMenuReturn
+}
+export function RootProvider({
+	children,
+	value,
+	...variantProps
+}: RootProviderProps) {
 	const { api: parentApi, service: parentService } = useMenuParentContext()
-	const { api, service } = props
+	const { api, service } = value
+	const style = menu(variantProps)
 
 	useEffectOnce(() => {
 		if (!parentService) return
@@ -54,10 +63,12 @@ export function RootProvider({ gap, children, ...props }: RootProviderProps) {
 	return (
 		<MenuTriggerItemProvider getTriggerItemProps={getTriggerItemProps}>
 			<MenuParentProvider api={api} service={service}>
-				<MenuProvider gap={gap} api={api}>
-					{typeof children === 'function'
-						? children({ open: api.open })
-						: children}
+				<MenuProvider value={api}>
+					<MenuStyleProvider value={style}>
+						{typeof children === 'function'
+							? children({ open: api.open })
+							: children}
+					</MenuStyleProvider>
 				</MenuProvider>
 			</MenuParentProvider>
 		</MenuTriggerItemProvider>
@@ -65,13 +76,17 @@ export function RootProvider({ gap, children, ...props }: RootProviderProps) {
 }
 RootProvider.displayName = 'Menu.RootProvider'
 
-type RootProps = MenuUserProps &
+type RootProps = UseMenuProps &
 	MenuVariantProps & {
 		children?: ReactNode | (({ open }: { open: boolean }) => ReactNode)
 	}
-export const Root = ({ gap, children, ...props }: RootProps) => {
+export const Root = ({ children, ...props }: RootProps) => {
+	const [menuProps, variantProps] =
+		createSplitProps<UseMenuProps>(propKeys)(props)
+
 	const { api: parentApi, service: parentService } = useMenuParentContext()
-	const { api, service } = useMenu(props)
+	const { api, service } = useMenu(menuProps)
+	const style = menu(variantProps)
 
 	useEffectOnce(() => {
 		if (!parentService) return
@@ -89,10 +104,12 @@ export const Root = ({ gap, children, ...props }: RootProps) => {
 	return (
 		<MenuTriggerItemProvider getTriggerItemProps={getTriggerItemProps}>
 			<MenuParentProvider api={api} service={service}>
-				<MenuProvider gap={gap} api={api}>
-					{typeof children === 'function'
-						? children({ open: api.open })
-						: children}
+				<MenuProvider value={api}>
+					<MenuStyleProvider value={style}>
+						{typeof children === 'function'
+							? children({ open: api.open })
+							: children}
+					</MenuStyleProvider>
 				</MenuProvider>
 			</MenuParentProvider>
 		</MenuTriggerItemProvider>
@@ -100,18 +117,22 @@ export const Root = ({ gap, children, ...props }: RootProps) => {
 }
 Root.displayName = 'Menu.Root'
 
-type TriggerProps = Omit<ComponentPropsWithoutRef<'button'>, 'value'> &
+type TriggerProps = Omit<
+	ComponentPropsWithoutRef<'button'>,
+	keyof zMenu.TriggerProps
+> &
 	zMenu.TriggerProps & { asChild?: boolean }
 export const Trigger = forwardRef<HTMLButtonElement, TriggerProps>(
 	({ asChild, value, ...props }, forwardedRef) => {
-		const { api, styles } = useMenuContext()
+		const { getTriggerProps } = useMenuContext()
 		const { className, ...mergedProps } = mergeProps(
-			api.getTriggerProps({
+			getTriggerProps({
 				...(value ? { value } : {})
 			}),
 			props
 		)
-		const mergedClassName = cx(styles.trigger, className)
+		const { trigger } = useMenuStyleContext()
+		const mergedClassName = cx(trigger, className)
 
 		const Component = asChild ? Slot : 'button'
 
@@ -129,12 +150,13 @@ Trigger.displayName = 'Menu.Trigger'
 type PositionerProps = ComponentPropsWithoutRef<'div'>
 export const Positioner = forwardRef<HTMLDivElement, PositionerProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
+		const { getPositionerProps } = useMenuContext()
 		const { className, ...mergedProps } = mergeProps(
-			api.getPositionerProps(),
+			getPositionerProps(),
 			props
 		)
-		const mergedClassName = cx(styles.positioner, className)
+		const { positioner } = useMenuStyleContext()
+		const mergedClassName = cx(positioner, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -146,12 +168,10 @@ Positioner.displayName = 'Menu.Positioner'
 type ContentProps = ComponentPropsWithoutRef<'div'>
 export const Content = forwardRef<HTMLDivElement, ContentProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
-		const { className, ...mergedProps } = mergeProps(
-			api.getContentProps(),
-			props
-		)
-		const mergedClassName = cx(styles.content, className)
+		const { getContentProps } = useMenuContext()
+		const { className, ...mergedProps } = mergeProps(getContentProps(), props)
+		const { content } = useMenuStyleContext()
+		const mergedClassName = cx(content, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -163,9 +183,10 @@ Content.displayName = 'Menu.Content'
 type ArrowProps = ComponentPropsWithoutRef<'div'>
 export const Arrow = forwardRef<HTMLDivElement, ArrowProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
-		const { className, ...mergedProps } = mergeProps(api.getArrowProps(), props)
-		const mergedClassName = cx(styles.arrow, className)
+		const { getArrowProps } = useMenuContext()
+		const { className, ...mergedProps } = mergeProps(getArrowProps(), props)
+		const { arrow } = useMenuStyleContext()
+		const mergedClassName = cx(arrow, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -177,12 +198,10 @@ Arrow.displayName = 'Menu.Arrow'
 type ArrowTipProps = ComponentPropsWithoutRef<'div'>
 export const ArrowTip = forwardRef<HTMLDivElement, ArrowTipProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
-		const { className, ...mergedProps } = mergeProps(
-			api.getArrowTipProps(),
-			props
-		)
-		const mergedClassName = cx(styles.arrowTip, className)
+		const { getArrowTipProps } = useMenuContext()
+		const { className, ...mergedProps } = mergeProps(getArrowTipProps(), props)
+		const { arrowTip } = useMenuStyleContext()
+		const mergedClassName = cx(arrowTip, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -212,12 +231,13 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(
 		},
 		forwardedRef
 	) => {
-		const { api, styles } = useMenuContext()
+		const { getItemProps } = useMenuContext()
 		const { className, ...mergedProps } = mergeProps(
-			api.getItemProps({ value, closeOnSelect, disabled, valueText }),
+			getItemProps({ value, closeOnSelect, disabled, valueText }),
 			props
 		)
-		const mergedClassName = cx(styles.item, className)
+		const { item } = useMenuStyleContext()
+		const mergedClassName = cx(item, className)
 
 		return (
 			<div
@@ -246,13 +266,13 @@ export const TriggerItem = forwardRef<HTMLDivElement, TriggerItemProps>(
 		{ children, leadingIcon, trailingIcon, trailingText, ...props },
 		forwardedRef
 	) => {
-		const { styles } = useMenuContext()
 		const { getTriggerItemProps } = useMenuTriggerItemContext()
 		const { className, ...mergedProps } = mergeProps(
 			getTriggerItemProps(),
 			props
 		)
-		const mergedClassName = cx(styles.triggerItem, className)
+		const { triggerItem } = useMenuStyleContext()
+		const mergedClassName = cx(triggerItem, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef}>
@@ -269,12 +289,10 @@ TriggerItem.displayName = 'Menu.TriggerItem'
 type SurfaceProps = ComponentPropsWithoutRef<'div'>
 export const Surface = forwardRef<HTMLDivElement, SurfaceProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
-		const { className, ...mergedProps } = mergeProps(
-			api.getSurfaceProps(),
-			props
-		)
-		const mergedClassName = cx(styles.surface, className)
+		const { getSurfaceProps } = useMenuContext()
+		const { className, ...mergedProps } = mergeProps(getSurfaceProps(), props)
+		const { surface } = useMenuStyleContext()
+		const mergedClassName = cx(surface, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -286,7 +304,7 @@ Surface.displayName = 'Menu.Surface'
 type ItemGroupProps = ComponentPropsWithoutRef<'div'>
 export const ItemGroup = forwardRef<HTMLDivElement, ItemGroupProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
+		const { getItemGroupProps } = useMenuContext()
 		const defaultId = useId()
 		const { id = defaultId, ...rest } = props
 		const [itemGroupProps, localProps] = zMenu.splitItemGroupProps({
@@ -294,15 +312,16 @@ export const ItemGroup = forwardRef<HTMLDivElement, ItemGroupProps>(
 			...rest
 		})
 		const { className, ...mergedProps } = mergeProps(
-			api.getItemGroupProps(itemGroupProps),
+			getItemGroupProps(itemGroupProps),
 			localProps
 		)
-		const mergedClassName = cx(styles.itemGroup, className)
+		const { itemGroup } = useMenuStyleContext()
+		const mergedClassName = cx(itemGroup, className)
 
 		return (
-			<ItemGroupContext.Provider value={{ id }}>
+			<MenuItemGroupContext.Provider value={{ id }}>
 				<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
-			</ItemGroupContext.Provider>
+			</MenuItemGroupContext.Provider>
 		)
 	}
 )
@@ -312,18 +331,19 @@ type ItemGroupLabelProps = ComponentPropsWithoutRef<'div'> &
 	Partial<zMenu.ItemGroupLabelProps>
 export const ItemGroupLabel = forwardRef<HTMLDivElement, ItemGroupLabelProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
-		const { id: groupId } = useItemGroupContext()
+		const { getItemGroupLabelProps } = useMenuContext()
+		const { id: groupId } = useMenuItemGroupContext()
 		const { htmlFor = groupId, ...rest } = props
 		const [ItemGroupLabel, localProps] = zMenu.splitItemGroupLabelProps({
 			htmlFor,
 			...rest
 		})
 		const { className, ...mergedProps } = mergeProps(
-			api.getItemGroupLabelProps(ItemGroupLabel),
+			getItemGroupLabelProps(ItemGroupLabel),
 			localProps
 		)
-		const mergedClassName = cx(styles.itemGroupLabel, className)
+		const { itemGroupLabel } = useMenuStyleContext()
+		const mergedClassName = cx(itemGroupLabel, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -335,12 +355,10 @@ ItemGroupLabel.displayName = 'Menu.ItemGroupLabel'
 type SeparatorProps = ComponentPropsWithoutRef<'div'>
 export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
-		const { className, ...mergedProps } = mergeProps(
-			api.getSeparatorProps(),
-			props
-		)
-		const mergedClassName = cx(styles.separator, className)
+		const { getSeparatorProps } = useMenuContext()
+		const { className, ...mergedProps } = mergeProps(getSeparatorProps(), props)
+		const { separator } = useMenuStyleContext()
+		const mergedClassName = cx(separator, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -352,16 +370,17 @@ Separator.displayName = 'Menu.Separator'
 type OptionItemProps = ComponentPropsWithoutRef<'div'> & zMenu.OptionItemProps
 export const OptionItem = forwardRef<HTMLDivElement, OptionItemProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
+		const { getOptionItemProps } = useMenuContext()
 		const [optionItemProps, localProps] = zMenu.splitOptionItemProps(props)
 		const { className, ...mergedProps } = mergeProps(
-			api.getOptionItemProps(optionItemProps),
+			getOptionItemProps(optionItemProps),
 			localProps
 		)
-		const mergedClassName = cx(styles.item, className)
+		const { item } = useMenuStyleContext()
+		const mergedClassName = cx(item, className)
 
 		return (
-			<MenuOptionItemProvider {...optionItemProps}>
+			<MenuOptionItemProvider value={optionItemProps}>
 				<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
 			</MenuOptionItemProvider>
 		)
@@ -372,13 +391,14 @@ OptionItem.displayName = 'Menu.OptionItem'
 type ItemTextProps = ComponentPropsWithoutRef<'div'>
 export const ItemText = forwardRef<HTMLDivElement, ItemTextProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
+		const { getItemTextProps } = useMenuContext()
 		const { checked, value, disabled, valueText } = useMenuOptionItemContext()
 		const { className, ...mergedProps } = mergeProps(
-			api.getItemTextProps({ value, checked, disabled, valueText }),
+			getItemTextProps({ value, checked, disabled, valueText }),
 			props
 		)
-		const mergedClassName = cx(styles.itemText, className)
+		const { itemText } = useMenuStyleContext()
+		const mergedClassName = cx(itemText, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -390,13 +410,14 @@ ItemText.displayName = 'Menu.ItemText'
 type ItemIndicatorProps = ComponentPropsWithoutRef<'div'>
 export const ItemIndicator = forwardRef<HTMLDivElement, ItemIndicatorProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useMenuContext()
+		const { getItemIndicatorProps } = useMenuContext()
 		const { checked, value, disabled, valueText } = useMenuOptionItemContext()
 		const { className, ...mergedProps } = mergeProps(
-			api.getItemIndicatorProps({ value, checked, disabled, valueText }),
+			getItemIndicatorProps({ value, checked, disabled, valueText }),
 			props
 		)
-		const mergedClassName = cx(styles.itemIndicator, className)
+		const { itemIndicator } = useMenuStyleContext()
+		const mergedClassName = cx(itemIndicator, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
