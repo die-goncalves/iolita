@@ -3,22 +3,18 @@ import { dataAttr } from '@zag-js/dom-query'
 import {
 	type Api,
 	anatomy,
+	props as baseProps,
 	connect,
 	type ItemProps,
-	itemProps,
 	type Machine,
 	machine,
-	props
+	type Props
 } from '@zag-js/radio-group'
-import {
-	mergeProps,
-	normalizeProps,
-	type PropTypes,
-	useMachine
-} from '@zag-js/react'
+import { normalizeProps, type PropTypes, useMachine } from '@zag-js/react'
 import { createSplitProps } from '@zag-js/utils'
 import { type EffectCallback, useId, useMemo, useState } from 'react'
-import type { UserProps } from '../../types/infer-types'
+import type { DefaultPropKeys, UserProps } from '../../types/infer-types'
+import { removeUndefinedProps } from '../../utils/remove-undefined-props'
 
 declare module '@zag-js/radio-group' {
 	export interface ElementIds {
@@ -32,46 +28,61 @@ const parts = anatomy
 	.extendWith('itemIndicator', 'supportingText', 'errorText')
 	.build()
 
-const getItemIndicatorId = (ctx: Scope, value: string) =>
-	ctx.ids?.itemIndicator?.(value) ??
-	`radio-group:${ctx.id}:radio:item-indicator:${value}`
-
-const getSupportingTextId = (ctx: Scope) =>
-	ctx.ids?.supportingText ?? `radio-group:${ctx.id}:supporting-text`
-
-const getErrorTextId = (ctx: Scope) =>
-	ctx.ids?.errorText ?? `radio-group:${ctx.id}:error-text`
-
-export const splitRadioGroupProps = createSplitProps<RadioGroupUserProps>(props)
-export const splitRadioGroupItemProps = createSplitProps<ItemProps>(itemProps)
-
-type RadioGroupApi<T extends PropTypes = PropTypes> = Api<T> & {
-	getItemIndicatorProps: (props: ItemProps) => T['element']
-	getSupportingTextProps: () => T['element']
-	getErrorTextProps: () => T['element']
-}
-export type UseRadioGroupReturn<T extends PropTypes = PropTypes> = {
-	api: RadioGroupApi<T> & Pick<RadioGroupUserProps, 'invalid'>
-	register: {
-		supportingText: EffectCallback
-		errorText: EffectCallback
-	}
+const dom = {
+	getErrorTextId: (ctx: Scope) =>
+		ctx.ids?.errorText ?? `radio-group:${ctx.id}:error-text`,
+	getItemIndicatorId: (ctx: Scope, value: string) =>
+		ctx.ids?.itemIndicator?.(value) ??
+		`radio-group:${ctx.id}:radio:item-indicator:${value}`,
+	getSupportingTextId: (ctx: Scope) =>
+		ctx.ids?.supportingText ?? `radio-group:${ctx.id}:supporting-text`
 }
 
 export type RadioGroupUserProps = UserProps<Machine>
 
-export type UseRadioGroupProps = RadioGroupUserProps & {}
-export function useRadioGroup(props: UseRadioGroupProps): UseRadioGroupReturn {
-	const generatedId = useId()
+type RadioGroupApi<T extends PropTypes = PropTypes> = Api<T> & {
+	getErrorTextProps: () => T['p']
+	getItemIndicatorProps: (props: ItemProps) => T['element']
+	getSupportingTextProps: () => T['div']
+	invalid: boolean
+}
 
-	const defaultProps: UseRadioGroupProps = {
-		id: generatedId
+export type UseRadioGroupReturn<T extends PropTypes = PropTypes> =
+	RadioGroupApi<T> & {
+		register: {
+			supportingText: EffectCallback
+			errorText: EffectCallback
+		}
 	}
 
-	const userProps = mergeProps(defaultProps, props)
-	const { invalid } = userProps
+export type UseRadioGroupProps = Omit<Props, 'id'> & { id?: string }
 
-	const service = useMachine(machine, userProps)
+export const propKeys: (keyof UseRadioGroupProps)[] = baseProps
+
+export type PropsWithDefault = DefaultPropKeys<Machine>
+
+const defaultPropKeys: PropsWithDefault[] = ['orientation']
+
+export function useRadioGroup<T extends PropTypes = PropTypes>(
+	props: UseRadioGroupProps
+): UseRadioGroupReturn<T> {
+	const generatedId = useId()
+
+	const { id = generatedId, invalid = false, ...useRadioGroupProps } = props
+
+	const [defaultProps, machineProps] =
+		createSplitProps<Pick<UseRadioGroupProps, PropsWithDefault>>(
+			defaultPropKeys
+		)(useRadioGroupProps)
+
+	const defaults = removeUndefinedProps(defaultProps)
+
+	const service = useMachine(machine, {
+		id,
+		invalid,
+		...machineProps,
+		...defaults
+	})
 
 	const [hasSupportingText, setHasSupportingText] = useState(false)
 	const [hasErrorText, setHasErrorText] = useState(false)
@@ -92,8 +103,8 @@ export function useRadioGroup(props: UseRadioGroupProps): UseRadioGroupReturn {
 
 	const describedBy =
 		[
-			hasSupportingText && getSupportingTextId(service.scope),
-			hasErrorText && invalid && getErrorTextId(service.scope)
+			hasSupportingText && dom.getSupportingTextId(service.scope),
+			hasErrorText && invalid && dom.getErrorTextId(service.scope)
 		]
 			.filter(Boolean)
 			.join(' ') || undefined
@@ -101,19 +112,19 @@ export function useRadioGroup(props: UseRadioGroupProps): UseRadioGroupReturn {
 	const getSupportingTextProps = () =>
 		normalizeProps.element({
 			...parts.supportingText.attrs,
-			id: getSupportingTextId(service.scope)
+			id: dom.getSupportingTextId(service.scope)
 		})
 
 	const getErrorTextProps = () =>
 		normalizeProps.element({
 			...parts.errorText.attrs,
-			id: getErrorTextId(service.scope)
+			id: dom.getErrorTextId(service.scope)
 		})
 
 	const getItemIndicatorProps = (props: ItemProps) =>
 		normalizeProps.element({
 			...parts.itemIndicator.attrs,
-			id: getItemIndicatorId(service.scope, props.value),
+			id: dom.getItemIndicatorId(service.scope, props.value),
 			'data-disabled': dataAttr(
 				!!props.disabled || service.computed('isDisabled')
 			),
@@ -124,24 +135,18 @@ export function useRadioGroup(props: UseRadioGroupProps): UseRadioGroupReturn {
 
 	const api = connect(service, normalizeProps)
 
-	const getRootProps = (): ReturnType<typeof api.getRootProps> => {
-		const defaultProps = api.getRootProps()
-
-		return {
-			...defaultProps,
-			'aria-describedby': describedBy
-		}
-	}
+	const getRootProps = () => ({
+		...api.getRootProps(),
+		'aria-describedby': describedBy
+	})
 
 	return {
-		api: {
-			...api,
-			invalid,
-			getRootProps,
-			getItemIndicatorProps,
-			getSupportingTextProps,
-			getErrorTextProps
-		},
+		...api,
+		getRootProps,
+		getItemIndicatorProps,
+		getSupportingTextProps,
+		getErrorTextProps,
+		invalid,
 		register
 	}
 }

@@ -3,9 +3,10 @@ import {
 	type RadioGroupVariantProps,
 	radioGroup
 } from '@iolita/styled-system/recipes'
-import type * as zRadioGroup from '@zag-js/radio-group'
 import type { Api } from '@zag-js/radio-group'
+import * as zRadioGroup from '@zag-js/radio-group'
 import { mergeProps, type PropTypes } from '@zag-js/react'
+import { createSplitProps } from '@zag-js/utils'
 import {
 	type ComponentPropsWithoutRef,
 	createContext,
@@ -13,25 +14,25 @@ import {
 	useContext,
 	useLayoutEffect
 } from 'react'
-import { Slot } from '../../utils/slot'
+import { RadioGroupProvider, useRadioGroupContext } from './radio-group-context'
 import {
-	type RadioGroupUserProps,
-	splitRadioGroupItemProps,
-	splitRadioGroupProps,
+	RadioGroupStyleProvider,
+	useRadioGroupStyleContext
+} from './radio-group-style-context'
+import {
+	propKeys,
+	type UseRadioGroupProps,
 	type UseRadioGroupReturn,
 	useRadioGroup
 } from './use-radio-group'
-import {
-	RadioGroupProvider,
-	useRadioGroupContext
-} from './use-radio-group-context'
 
 type RootInnerProps = ComponentPropsWithoutRef<'div'>
 const RootInner = forwardRef<HTMLDivElement, RootInnerProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useRadioGroupContext()
-		const { className, ...mergedProps } = mergeProps(api.getRootProps(), props)
-		const mergedClassName = cx(styles.root, className)
+		const { getRootProps } = useRadioGroupContext()
+		const { className, ...mergedProps } = mergeProps(getRootProps(), props)
+		const { root } = useRadioGroupStyleContext()
+		const mergedClassName = cx(root, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -39,16 +40,21 @@ const RootInner = forwardRef<HTMLDivElement, RootInnerProps>(
 	}
 )
 
-type RootProviderProps = ComponentPropsWithoutRef<'div'> &
-	UseRadioGroupReturn &
-	RadioGroupVariantProps
+type RootProviderProps<T extends PropTypes = PropTypes> =
+	ComponentPropsWithoutRef<'div'> &
+		RadioGroupVariantProps & {
+			value: UseRadioGroupReturn<T>
+		}
 export const RootProvider = forwardRef<HTMLDivElement, RootProviderProps>(
-	({ api, register, ...props }, forwardedRef) => {
+	({ value, ...props }, forwardedRef) => {
 		const [variantProps, rootInnerProps] = radioGroup.splitVariantProps(props)
+		const style = radioGroup(variantProps)
 
 		return (
-			<RadioGroupProvider api={api} register={register} {...variantProps}>
-				<RootInner {...rootInnerProps} ref={forwardedRef} />
+			<RadioGroupProvider value={value}>
+				<RadioGroupStyleProvider value={style}>
+					<RootInner {...rootInnerProps} ref={forwardedRef} />
+				</RadioGroupStyleProvider>
 			</RadioGroupProvider>
 		)
 	}
@@ -57,32 +63,37 @@ RootProvider.displayName = 'RadioGroup.RootProvider'
 
 type RootProps = Omit<
 	ComponentPropsWithoutRef<'div'>,
-	keyof RadioGroupUserProps
+	keyof UseRadioGroupProps
 > &
-	RadioGroupUserProps &
+	UseRadioGroupProps &
 	RadioGroupVariantProps
 export const Root = forwardRef<HTMLDivElement, RootProps>(
 	(props, forwardedRef) => {
-		const [rootProps, restProps] = splitRadioGroupProps(props)
+		const [radioGroupProps, restProps] =
+			createSplitProps<UseRadioGroupProps>(propKeys)(props)
 		const [variantProps, rootInnerProps] =
 			radioGroup.splitVariantProps(restProps)
-		const { api, register } = useRadioGroup(rootProps)
+		const api = useRadioGroup(radioGroupProps)
+		const style = radioGroup(variantProps)
 
 		return (
-			<RadioGroupProvider api={api} register={register} {...variantProps}>
-				<RootInner {...rootInnerProps} ref={forwardedRef} />
+			<RadioGroupProvider value={api}>
+				<RadioGroupStyleProvider value={style}>
+					<RootInner {...rootInnerProps} ref={forwardedRef} />
+				</RadioGroupStyleProvider>
 			</RadioGroupProvider>
 		)
 	}
 )
 Root.displayName = 'RadioGroup.Root'
 
-type LabelProps = Omit<ComponentPropsWithoutRef<'div'>, 'id'>
+type LabelProps = ComponentPropsWithoutRef<'div'>
 export const Label = forwardRef<HTMLDivElement, LabelProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useRadioGroupContext()
-		const { className, ...mergedProps } = mergeProps(api.getLabelProps(), props)
-		const mergedClassName = cx(styles.label, className)
+		const { getLabelProps } = useRadioGroupContext()
+		const { className, ...mergedProps } = mergeProps(getLabelProps(), props)
+		const { label } = useRadioGroupStyleContext()
+		const mergedClassName = cx(label, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -96,18 +107,18 @@ type ItemStateContextData = ReturnType<Api<PropTypes>['getItemState']> & {
 }
 const ItemStateContext = createContext({} as ItemStateContextData)
 
-type ItemProps = Omit<ComponentPropsWithoutRef<'label'>, 'id'> &
-	zRadioGroup.ItemProps
+type ItemProps = ComponentPropsWithoutRef<'label'> & zRadioGroup.ItemProps
 export const Item = forwardRef<HTMLLabelElement, ItemProps>(
 	({ children, ...props }, forwardedRef) => {
-		const [itemProps, restProps] = splitRadioGroupItemProps(props)
-		const { api, styles } = useRadioGroupContext()
+		const [itemProps, restProps] = zRadioGroup.splitItemProps(props)
+		const { getItemProps, getItemState } = useRadioGroupContext()
 		const { className, ...mergedProps } = mergeProps(
-			api.getItemProps(itemProps),
+			getItemProps(itemProps),
 			restProps
 		)
-		const mergedClassName = cx(styles.item, className)
-		const itemState = api.getItemState(itemProps)
+		const { item } = useRadioGroupStyleContext()
+		const mergedClassName = cx(item, className)
+		const itemState = getItemState(itemProps)
 
 		return (
 			// biome-ignore lint/a11y/noLabelWithoutControl: label component, input is provided by the consumer
@@ -121,16 +132,17 @@ export const Item = forwardRef<HTMLLabelElement, ItemProps>(
 )
 Item.displayName = 'RadioGroup.Item'
 
-type ItemControlProps = Omit<ComponentPropsWithoutRef<'div'>, 'id'>
+type ItemControlProps = ComponentPropsWithoutRef<'div'>
 export const ItemControl = forwardRef<HTMLDivElement, ItemControlProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useRadioGroupContext()
+		const { getItemControlProps } = useRadioGroupContext()
 		const { disabled, invalid, value } = useContext(ItemStateContext)
 		const { className, ...mergedProps } = mergeProps(
-			api.getItemControlProps({ disabled, invalid, value }),
+			getItemControlProps({ disabled, invalid, value }),
 			props
 		)
-		const mergedClassName = cx(styles.itemControl, className)
+		const { itemControl } = useRadioGroupStyleContext()
+		const mergedClassName = cx(itemControl, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -139,16 +151,17 @@ export const ItemControl = forwardRef<HTMLDivElement, ItemControlProps>(
 )
 ItemControl.displayName = 'RadioGroup.ItemControl'
 
-type ItemIndicatorProps = Omit<ComponentPropsWithoutRef<'div'>, 'id'>
+type ItemIndicatorProps = ComponentPropsWithoutRef<'div'>
 export const ItemIndicator = forwardRef<HTMLDivElement, ItemIndicatorProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useRadioGroupContext()
+		const { getItemIndicatorProps } = useRadioGroupContext()
 		const { disabled, invalid, value } = useContext(ItemStateContext)
 		const { className, ...mergedProps } = mergeProps(
-			api.getItemIndicatorProps({ disabled, invalid, value }),
+			getItemIndicatorProps({ disabled, invalid, value }),
 			props
 		)
-		const mergedClassName = cx(styles.itemIndicator, className)
+		const { itemIndicator } = useRadioGroupStyleContext()
+		const mergedClassName = cx(itemIndicator, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef}>
@@ -168,16 +181,17 @@ export const ItemIndicator = forwardRef<HTMLDivElement, ItemIndicatorProps>(
 )
 ItemIndicator.displayName = 'RadioGroup.ItemIndicator'
 
-type ItemTextProps = Omit<ComponentPropsWithoutRef<'div'>, 'id'>
+type ItemTextProps = ComponentPropsWithoutRef<'div'>
 export const ItemText = forwardRef<HTMLDivElement, ItemTextProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useRadioGroupContext()
+		const { getItemTextProps } = useRadioGroupContext()
 		const { disabled, invalid, value } = useContext(ItemStateContext)
 		const { className, ...mergedProps } = mergeProps(
-			api.getItemTextProps({ disabled, invalid, value }),
+			getItemTextProps({ disabled, invalid, value }),
 			props
 		)
-		const mergedClassName = cx(styles.itemText, className)
+		const { itemText } = useRadioGroupStyleContext()
+		const mergedClassName = cx(itemText, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -186,16 +200,16 @@ export const ItemText = forwardRef<HTMLDivElement, ItemTextProps>(
 )
 ItemText.displayName = 'RadioGroup.ItemText'
 
-type ItemHiddenInputProps = Omit<ComponentPropsWithoutRef<'input'>, 'id'>
+type ItemHiddenInputProps = ComponentPropsWithoutRef<'input'>
 export const ItemHiddenInput = forwardRef<
 	HTMLInputElement,
 	ItemHiddenInputProps
 >((props, forwardedRef) => {
-	const { api } = useRadioGroupContext()
+	const { getItemHiddenInputProps } = useRadioGroupContext()
 	const { disabled, invalid, value } = useContext(ItemStateContext)
 
 	const mergedProps = mergeProps(
-		api.getItemHiddenInputProps({ disabled, invalid, value }),
+		getItemHiddenInputProps({ disabled, invalid, value }),
 		props
 	)
 
@@ -203,47 +217,38 @@ export const ItemHiddenInput = forwardRef<
 })
 ItemHiddenInput.displayName = 'RadioGroup.ItemHiddenInput'
 
-type SupportingTextProps = Omit<ComponentPropsWithoutRef<'span'>, 'id'> & {
-	asChild?: boolean
-}
-export const SupportingText = forwardRef<HTMLSpanElement, SupportingTextProps>(
-	({ asChild, ...props }, forwardedRef) => {
-		const { api, register, styles } = useRadioGroupContext()
+type SupportingTextProps = ComponentPropsWithoutRef<'div'>
+export const SupportingText = forwardRef<HTMLDivElement, SupportingTextProps>(
+	(props, forwardedRef) => {
+		const { getSupportingTextProps, register } = useRadioGroupContext()
 		const { className, ...mergedProps } = mergeProps(
-			api.getSupportingTextProps(),
+			getSupportingTextProps(),
 			props
 		)
-		const mergedClassName = cx(styles.supportingText, className)
+		const { supportingText } = useRadioGroupStyleContext()
+		const mergedClassName = cx(supportingText, className)
 
 		useLayoutEffect(() => register.supportingText(), [register])
 
-		const Component = asChild ? Slot : 'span'
-
 		return (
-			<Component
-				{...mergedProps}
-				className={mergedClassName}
-				ref={forwardedRef}
-			/>
+			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
 		)
 	}
 )
 SupportingText.displayName = 'RadioGroup.SupportingText'
 
-type ErrorTextProps = Omit<ComponentPropsWithoutRef<'span'>, 'id'>
-export const ErrorText = forwardRef<HTMLSpanElement, ErrorTextProps>(
+type ErrorTextProps = ComponentPropsWithoutRef<'p'>
+export const ErrorText = forwardRef<HTMLParagraphElement, ErrorTextProps>(
 	(props, forwardedRef) => {
-		const { api, register, styles } = useRadioGroupContext()
-		const { className, ...mergedProps } = mergeProps(
-			api.getErrorTextProps(),
-			props
-		)
-		const mergedClassName = cx(styles.errorText, className)
+		const { getErrorTextProps, invalid, register } = useRadioGroupContext()
+		const { className, ...mergedProps } = mergeProps(getErrorTextProps(), props)
+		const { errorText } = useRadioGroupStyleContext()
+		const mergedClassName = cx(errorText, className)
 
 		useLayoutEffect(() => register.errorText(), [register])
 
-		return api.invalid ? (
-			<span
+		return invalid ? (
+			<p
 				role="alert"
 				{...mergedProps}
 				className={mergedClassName}
