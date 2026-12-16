@@ -1,4 +1,4 @@
-import { anatomy } from '@zag-js/checkbox'
+import { anatomy, type Props } from '@zag-js/checkbox'
 import { dataAttr } from '@zag-js/dom-query'
 import { mergeProps, normalizeProps } from '@zag-js/react'
 import { createSplitProps } from '@zag-js/utils'
@@ -61,43 +61,36 @@ const parts = anatomy
 	.extendWith('group', 'groupLabel', 'groupSupportingText', 'groupErrorText')
 	.build()
 
-const getGroupId = (ctx: Scope) => ctx.ids?.group ?? `checkbox:${ctx.id}:group`
-
-const getGroupLabelId = (ctx: Scope) =>
-	ctx.ids?.groupLabel ?? `checkbox:${ctx.id}:group-label`
-
-const getGroupSupportingTextId = (ctx: Scope) =>
-	ctx.ids?.groupSupportingText ??
-	`checkbox-group:${ctx.id}:group-supporting-text`
-
-const getGroupErrorTextId = (ctx: Scope) =>
-	ctx.ids?.groupErrorText ?? `checkbox-group:${ctx.id}:group-error-text`
-
-export type GetItemPropsReturn = {
-	name?: string | undefined
-	checked: boolean
-	onCheckedChange: () => void
-	disabled?: boolean | undefined
-	readOnly?: boolean | undefined
-	invalid?: boolean | undefined
+const dom = {
+	getGroupId: (ctx: Scope) => ctx.ids?.group ?? `checkbox:${ctx.id}:group`,
+	getGroupLabelId: (ctx: Scope) =>
+		ctx.ids?.groupLabel ?? `checkbox:${ctx.id}:group-label`,
+	getGroupSupportingTextId: (ctx: Scope) =>
+		ctx.ids?.groupSupportingText ??
+		`checkbox-group:${ctx.id}:group-supporting-text`,
+	getGroupErrorTextId: (ctx: Scope) =>
+		ctx.ids?.groupErrorText ?? `checkbox-group:${ctx.id}:group-error-text`
 }
 
+export type GetItemPropsReturn = Pick<
+	Props,
+	'checked' | 'disabled' | 'invalid' | 'name' | 'onCheckedChange' | 'readOnly'
+>
+
 export type UseCheckboxGroupReturn = {
-	api: {
-		hasGroupLabel: boolean
-		groupDescribedBy: string | undefined
-		disabled?: boolean | undefined
-		invalid?: boolean | undefined
-		required?: boolean | undefined
-		getGroupProps: () => Omit<React.HTMLAttributes<HTMLElement>, 'ref'>
-		getGroupLabelProps: () => Omit<React.HTMLAttributes<HTMLElement>, 'ref'>
-		getGroupSupportingTextProps: () => Omit<
-			React.HTMLAttributes<HTMLElement>,
-			'ref'
-		>
-		getGroupErrorTextProps: () => Omit<React.HTMLAttributes<HTMLElement>, 'ref'>
-		getItemProps: (props: ItemProps) => GetItemPropsReturn
-	}
+	hasGroupLabel: boolean
+	groupDescribedBy: string | undefined
+	disabled?: boolean | undefined
+	invalid?: boolean | undefined
+	required?: boolean | undefined
+	getGroupProps: () => Omit<React.HTMLAttributes<HTMLElement>, 'ref'>
+	getGroupLabelProps: () => Omit<React.HTMLAttributes<HTMLElement>, 'ref'>
+	getGroupSupportingTextProps: () => Omit<
+		React.HTMLAttributes<HTMLElement>,
+		'ref'
+	>
+	getGroupErrorTextProps: () => Omit<React.HTMLAttributes<HTMLElement>, 'ref'>
+	getItemProps: (props: ItemProps) => GetItemPropsReturn
 	register: {
 		groupLabel: EffectCallback
 		groupSupportingText: EffectCallback
@@ -155,8 +148,8 @@ export function useCheckboxGroup(
 
 	const groupDescribedBy =
 		[
-			hasGroupSupportingText && getGroupSupportingTextId({ id, ids }),
-			hasGroupErrorText && invalid && getGroupErrorTextId({ id, ids })
+			hasGroupSupportingText && dom.getGroupSupportingTextId({ id, ids }),
+			hasGroupErrorText && invalid && dom.getGroupErrorTextId({ id, ids })
 		]
 			.filter(Boolean)
 			.join(' ') || undefined
@@ -191,14 +184,14 @@ export function useCheckboxGroup(
 			...parts.group.attrs,
 			role: 'group',
 			'aria-labelledby': hasGroupLabel
-				? getGroupLabelId({ id, ids })
+				? dom.getGroupLabelId({ id, ids })
 				: undefined,
 			'aria-describedby': hasGroupLabel ? groupDescribedBy : undefined,
 			'aria-disabled': disabled || undefined,
 			'aria-readonly': readOnly || undefined,
 			'data-disabled': dataAttr(disabled),
 			'data-invalid': dataAttr(invalid),
-			id: getGroupId({ id, ids }),
+			id: dom.getGroupId({ id, ids }),
 			className: 'checkbox__group'
 		})
 
@@ -207,21 +200,21 @@ export function useCheckboxGroup(
 			...parts.groupLabel.attrs,
 			'data-disabled': dataAttr(disabled),
 			'data-invalid': dataAttr(invalid),
-			id: getGroupLabelId({ id, ids }),
+			id: dom.getGroupLabelId({ id, ids }),
 			className: 'checkbox__groupLabel'
 		})
 
 	const getGroupSupportingTextProps = () =>
 		normalizeProps.element({
 			...parts.groupSupportingText.attrs,
-			id: getGroupSupportingTextId({ id, ids }),
+			id: dom.getGroupSupportingTextId({ id, ids }),
 			className: 'checkbox__groupSupportingText'
 		})
 
 	const getGroupErrorTextProps = () =>
 		normalizeProps.element({
 			...parts.groupErrorText.attrs,
-			id: getGroupErrorTextId({ id, ids }),
+			id: dom.getGroupErrorTextId({ id, ids }),
 			className: 'checkbox__groupErrorText'
 		})
 
@@ -239,18 +232,16 @@ export function useCheckboxGroup(
 	)
 
 	return {
-		api: {
-			hasGroupLabel,
-			groupDescribedBy,
-			disabled,
-			invalid,
-			required,
-			getGroupProps,
-			getGroupLabelProps,
-			getGroupSupportingTextProps,
-			getGroupErrorTextProps,
-			getItemProps
-		},
+		hasGroupLabel,
+		groupDescribedBy,
+		disabled,
+		invalid,
+		required,
+		getGroupProps,
+		getGroupLabelProps,
+		getGroupSupportingTextProps,
+		getGroupErrorTextProps,
+		getItemProps,
 		register
 	}
 }

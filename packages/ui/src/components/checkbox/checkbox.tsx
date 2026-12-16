@@ -4,35 +4,41 @@ import {
 	checkbox
 } from '@iolita/styled-system/recipes'
 import { mergeProps } from '@zag-js/react'
+import { createSplitProps } from '@zag-js/utils'
 import {
 	type ComponentPropsWithoutRef,
 	forwardRef,
 	useLayoutEffect
 } from 'react'
 import { Slot } from '../../utils/slot'
+import { CheckboxProvider, useCheckboxContext } from './checkbox-context'
 import {
-	type CheckboxUserProps,
-	splitCheckboxProps,
+	CheckboxGroupContext,
+	useCheckboxGroupContext
+} from './checkbox-group-context'
+import {
+	CheckboxStyleProvider,
+	useCheckboxStyleContext
+} from './checkbox-style-context'
+import {
+	propKeys,
+	type UseCheckboxProps,
 	type UseCheckboxReturn,
 	useCheckbox
 } from './use-checkbox'
-import { CheckboxProvider, useCheckboxContext } from './use-checkbox-context'
 import {
 	type CheckboxGroupUserProps,
 	splitCheckboxGroupProps,
 	useCheckboxGroup
 } from './use-checkbox-group'
-import {
-	CheckboxGroupContext,
-	useCheckboxGroupContext
-} from './use-checkbox-group-context'
 
 type RootInnerProps = ComponentPropsWithoutRef<'label'>
 const RootInner = forwardRef<HTMLLabelElement, RootInnerProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useCheckboxContext()
-		const { className, ...mergedProps } = mergeProps(api.getRootProps(), props)
-		const mergedClassName = cx(styles.root, className)
+		const { getRootProps } = useCheckboxContext()
+		const { className, ...mergedProps } = mergeProps(getRootProps(), props)
+		const { root } = useCheckboxStyleContext()
+		const mergedClassName = cx(root, className)
 
 		return (
 			// biome-ignore lint/a11y/noLabelWithoutControl: label component, input is provided by the consumer
@@ -42,15 +48,19 @@ const RootInner = forwardRef<HTMLLabelElement, RootInnerProps>(
 )
 
 type RootProviderProps = ComponentPropsWithoutRef<'label'> &
-	UseCheckboxReturn &
-	CheckboxVariantProps
+	CheckboxVariantProps & {
+		value: UseCheckboxReturn
+	}
 export const RootProvider = forwardRef<HTMLLabelElement, RootProviderProps>(
-	({ api, ...props }, forwardedRef) => {
+	({ value, ...props }, forwardedRef) => {
 		const [variantProps, rootInnerProps] = checkbox.splitVariantProps(props)
+		const style = checkbox(variantProps)
 
 		return (
-			<CheckboxProvider api={api} {...variantProps}>
-				<RootInner {...rootInnerProps} ref={forwardedRef} />
+			<CheckboxProvider value={value}>
+				<CheckboxStyleProvider value={style}>
+					<RootInner {...rootInnerProps} ref={forwardedRef} />
+				</CheckboxStyleProvider>
 			</CheckboxProvider>
 		)
 	}
@@ -59,19 +69,23 @@ RootProvider.displayName = 'Checkbox.RootProvider'
 
 type RootProps = Omit<
 	ComponentPropsWithoutRef<'label'>,
-	keyof CheckboxUserProps
+	keyof UseCheckboxProps
 > &
-	CheckboxUserProps &
+	UseCheckboxProps &
 	CheckboxVariantProps
 export const Root = forwardRef<HTMLLabelElement, RootProps>(
 	(props, forwardedRef) => {
-		const [rootProps, restProps] = splitCheckboxProps(props)
+		const [checkboxProps, restProps] =
+			createSplitProps<UseCheckboxProps>(propKeys)(props)
 		const [variantProps, rootInnerProps] = checkbox.splitVariantProps(restProps)
-		const { api } = useCheckbox(rootProps)
+		const api = useCheckbox(checkboxProps)
+		const style = checkbox(variantProps)
 
 		return (
-			<CheckboxProvider api={api} {...variantProps}>
-				<RootInner {...rootInnerProps} ref={forwardedRef} />
+			<CheckboxProvider value={api}>
+				<CheckboxStyleProvider value={style}>
+					<RootInner {...rootInnerProps} ref={forwardedRef} />
+				</CheckboxStyleProvider>
 			</CheckboxProvider>
 		)
 	}
@@ -81,12 +95,10 @@ Root.displayName = 'Checkbox.Root'
 type ControlProps = ComponentPropsWithoutRef<'div'>
 export const Control = forwardRef<HTMLDivElement, ControlProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useCheckboxContext()
-		const { className, ...mergedProps } = mergeProps(
-			api.getControlProps(),
-			props
-		)
-		const mergedClassName = cx(styles.control, className)
+		const { getControlProps } = useCheckboxContext()
+		const { className, ...mergedProps } = mergeProps(getControlProps(), props)
+		const { control } = useCheckboxStyleContext()
+		const mergedClassName = cx(control, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -98,10 +110,11 @@ Control.displayName = 'Checkbox.Control'
 type IndicatorProps = ComponentPropsWithoutRef<'div'>
 export const Indicator = forwardRef<HTMLDivElement, IndicatorProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useCheckboxContext()
-		const { style, hidden, ...rest } = api.getIndicatorProps()
+		const { getIndicatorProps } = useCheckboxContext()
+		const { style, hidden, ...rest } = getIndicatorProps()
 		const { className, ...mergedProps } = mergeProps(rest, props)
-		const mergedClassName = cx(styles.indicator, className)
+		const { indicator } = useCheckboxStyleContext()
+		const mergedClassName = cx(indicator, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef}>
@@ -134,9 +147,10 @@ Indicator.displayName = 'Checkbox.Indicator'
 type LabelProps = ComponentPropsWithoutRef<'span'>
 export const Label = forwardRef<HTMLSpanElement, LabelProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useCheckboxContext()
-		const { className, ...mergedProps } = mergeProps(api.getLabelProps(), props)
-		const mergedClassName = cx(styles.label, className)
+		const { getLabelProps } = useCheckboxContext()
+		const { className, ...mergedProps } = mergeProps(getLabelProps(), props)
+		const { label } = useCheckboxStyleContext()
+		const mergedClassName = cx(label, className)
 
 		return (
 			<span {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -148,8 +162,8 @@ Label.displayName = 'Checkbox.Label'
 type HiddenInputProps = ComponentPropsWithoutRef<'input'>
 export const HiddenInput = forwardRef<HTMLInputElement, HiddenInputProps>(
 	(props, forwardedRef) => {
-		const { api } = useCheckboxContext()
-		const mergedProps = mergeProps(api.getHiddenInputProps(), props)
+		const { getHiddenInputProps } = useCheckboxContext()
+		const mergedProps = mergeProps(getHiddenInputProps(), props)
 
 		return <input {...mergedProps} ref={forwardedRef} />
 	}
@@ -161,7 +175,7 @@ export const Group = forwardRef<HTMLDivElement, GroupProps>(
 	(props, forwardedRef) => {
 		const [groupProps, restProps] = splitCheckboxGroupProps(props)
 		const group = useCheckboxGroup(groupProps)
-		const mergedProps = mergeProps(group.api.getGroupProps(), restProps)
+		const mergedProps = mergeProps(group.getGroupProps(), restProps)
 
 		return (
 			<CheckboxGroupContext.Provider value={group}>
@@ -179,7 +193,7 @@ export const GroupLabel = forwardRef<HTMLDivElement, GroupLabelProps>(
 		if (!group)
 			throw new Error('Checkbox.GroupLabel must be used within Checkbox.Group')
 
-		const mergedProps = mergeProps(group.api.getGroupLabelProps(), props)
+		const mergedProps = mergeProps(group.getGroupLabelProps(), props)
 
 		useLayoutEffect(() => group.register.groupLabel(), [group.register])
 
@@ -201,7 +215,7 @@ export const GroupSupportingText = forwardRef<
 			'Checkbox.GroupSupportingText must be used within Checkbox.Group'
 		)
 
-	const mergedProps = mergeProps(group.api.getGroupSupportingTextProps(), props)
+	const mergedProps = mergeProps(group.getGroupSupportingTextProps(), props)
 
 	useLayoutEffect(() => group.register.groupSupportingText(), [group.register])
 
@@ -220,11 +234,11 @@ export const GroupErrorText = forwardRef<HTMLSpanElement, GroupErrorTextProps>(
 				'Checkbox.GroupErrorText must be used within Checkbox.Group'
 			)
 
-		const mergedProps = mergeProps(group.api.getGroupErrorTextProps(), props)
+		const mergedProps = mergeProps(group.getGroupErrorTextProps(), props)
 
 		useLayoutEffect(() => group.register.groupErrorText(), [group.register])
 
-		return group.api.invalid ? (
+		return group.invalid ? (
 			<span role="alert" {...mergedProps} ref={forwardedRef} />
 		) : null
 	}

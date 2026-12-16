@@ -14,7 +14,7 @@ type CheckboxStoryProps = ComponentProps<typeof Checkbox.Root> & {}
  * integration, and supporting or error descriptions.
  */
 const meta = {
-	title: 'Components/Checkbox',
+	title: 'Components/Form/Checkbox',
 	component: Checkbox.Root,
 	parameters: {
 		// Optional parameter to center the component in the Canvas. More info: https://storybook.js.org/docs/configure/story-layout
@@ -1198,7 +1198,7 @@ export const RootProvider: Story = {
 					maxWidth: '72'
 				})}
 			>
-				<Checkbox.RootProvider {...checkbox}>
+				<Checkbox.RootProvider value={checkbox}>
 					<Checkbox.HiddenInput />
 					<Checkbox.Control>
 						<Checkbox.Indicator />
