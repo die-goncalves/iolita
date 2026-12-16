@@ -9,24 +9,25 @@ import {
 	forwardRef,
 	useLayoutEffect
 } from 'react'
-import { Slot } from '../../utils/slot'
+import { TextInputProvider, useTextInputContext } from './text-input-context'
+import {
+	TextInputStyleProvider,
+	useTextInputStyleContext
+} from './text-input-style-context'
 import {
 	splitTextInputProps,
-	type TextInputUserProps,
+	type UseTextInputProps,
 	type UseTextInputReturn,
 	useTextInput
 } from './use-text-input'
-import {
-	TextInputProvider,
-	useTextInputContext
-} from './use-text-input-context'
 
 type RootInnerProps = ComponentPropsWithoutRef<'div'>
 const RootInner = forwardRef<HTMLDivElement, RootInnerProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useTextInputContext()
-		const { className, ...mergedProps } = mergeProps(api.getRootProps(), props)
-		const mergedClassName = cx(styles.root, className)
+		const { getRootProps } = useTextInputContext()
+		const { className, ...mergedProps } = mergeProps(getRootProps(), props)
+		const { root } = useTextInputStyleContext()
+		const mergedClassName = cx(root, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -35,15 +36,19 @@ const RootInner = forwardRef<HTMLDivElement, RootInnerProps>(
 )
 
 type RootProviderProps = ComponentPropsWithoutRef<'div'> &
-	UseTextInputReturn &
-	TextInputVariantProps
+	TextInputVariantProps & {
+		value: UseTextInputReturn
+	}
 export const RootProvider = forwardRef<HTMLDivElement, RootProviderProps>(
-	({ api, register, ...props }, forwardedRef) => {
+	({ value, ...props }, forwardedRef) => {
 		const [variantProps, rootInnerProps] = textInput.splitVariantProps(props)
+		const style = textInput(variantProps)
 
 		return (
-			<TextInputProvider api={api} register={register} {...variantProps}>
-				<RootInner {...rootInnerProps} ref={forwardedRef} />
+			<TextInputProvider value={value}>
+				<TextInputStyleProvider value={style}>
+					<RootInner {...rootInnerProps} ref={forwardedRef} />
+				</TextInputStyleProvider>
 			</TextInputProvider>
 		)
 	}
@@ -52,21 +57,23 @@ RootProvider.displayName = 'TextInput.RootProvider'
 
 type RootProps = Omit<
 	ComponentPropsWithoutRef<'div'>,
-	keyof TextInputUserProps
+	keyof UseTextInputProps
 > &
-	TextInputUserProps &
+	UseTextInputProps &
 	TextInputVariantProps
 export const Root = forwardRef<HTMLDivElement, RootProps>(
 	(props, forwardedRef) => {
 		const [rootProps, restProps] = splitTextInputProps(props)
 		const [variantProps, rootInnerProps] =
 			textInput.splitVariantProps(restProps)
-
-		const { api, register } = useTextInput(rootProps)
+		const api = useTextInput(rootProps)
+		const style = textInput(variantProps)
 
 		return (
-			<TextInputProvider api={api} register={register} {...variantProps}>
-				<RootInner {...rootInnerProps} ref={forwardedRef} />
+			<TextInputProvider value={api}>
+				<TextInputStyleProvider value={style}>
+					<RootInner {...rootInnerProps} ref={forwardedRef} />
+				</TextInputStyleProvider>
 			</TextInputProvider>
 		)
 	}
@@ -76,9 +83,10 @@ Root.displayName = 'TextInput.Root'
 type LabelProps = Omit<ComponentPropsWithoutRef<'label'>, 'id'>
 export const Label = forwardRef<HTMLLabelElement, LabelProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useTextInputContext()
-		const { className, ...mergedProps } = mergeProps(api.getLabelProps(), props)
-		const mergedClassName = cx(styles.label, className)
+		const { getLabelProps } = useTextInputContext()
+		const { className, ...mergedProps } = mergeProps(getLabelProps(), props)
+		const { label } = useTextInputStyleContext()
+		const mergedClassName = cx(label, className)
 
 		return (
 			// biome-ignore lint/a11y/noLabelWithoutControl: label component, input is provided by the consumer
@@ -91,9 +99,10 @@ Label.displayName = 'TextInput.Label'
 type InputProps = Omit<ComponentPropsWithoutRef<'input'>, 'id'>
 export const Input = forwardRef<HTMLInputElement, InputProps>(
 	(props, forwardedRef) => {
-		const { api, styles } = useTextInputContext()
-		const { className, ...mergedProps } = mergeProps(api.getInputProps(), props)
-		const mergedClassName = cx(styles.input, className)
+		const { getInputProps } = useTextInputContext()
+		const { className, ...mergedProps } = mergeProps(getInputProps(), props)
+		const { input } = useTextInputStyleContext()
+		const mergedClassName = cx(input, className)
 
 		return (
 			<input {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -102,47 +111,38 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 )
 Input.displayName = 'TextInput.Input'
 
-type SupportingTextProps = Omit<ComponentPropsWithoutRef<'span'>, 'id'> & {
-	asChild?: boolean
-}
-export const SupportingText = forwardRef<HTMLSpanElement, SupportingTextProps>(
-	({ asChild, ...props }, forwardedRef) => {
-		const { api, register, styles } = useTextInputContext()
+type SupportingTextProps = ComponentPropsWithoutRef<'div'>
+export const SupportingText = forwardRef<HTMLDivElement, SupportingTextProps>(
+	(props, forwardedRef) => {
+		const { getSupportingTextProps, register } = useTextInputContext()
 		const { className, ...mergedProps } = mergeProps(
-			api.getSupportingTextProps(),
+			getSupportingTextProps(),
 			props
 		)
-		const mergedClassName = cx(styles.supportingText, className)
+		const { supportingText } = useTextInputStyleContext()
+		const mergedClassName = cx(supportingText, className)
 
 		useLayoutEffect(() => register.supportingText(), [register])
 
-		const Component = asChild ? Slot : 'span'
-
 		return (
-			<Component
-				{...mergedProps}
-				className={mergedClassName}
-				ref={forwardedRef}
-			/>
+			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
 		)
 	}
 )
 SupportingText.displayName = 'TextInput.SupportingText'
 
-type ErrorTextProps = Omit<ComponentPropsWithoutRef<'span'>, 'id'>
-export const ErrorText = forwardRef<HTMLSpanElement, ErrorTextProps>(
+type ErrorTextProps = ComponentPropsWithoutRef<'p'>
+export const ErrorText = forwardRef<HTMLParagraphElement, ErrorTextProps>(
 	(props, forwardedRef) => {
-		const { api, register, styles } = useTextInputContext()
-		const { className, ...mergedProps } = mergeProps(
-			api.getErrorTextProps(),
-			props
-		)
-		const mergedClassName = cx(styles.errorText, className)
+		const { getErrorTextProps, invalid, register } = useTextInputContext()
+		const { className, ...mergedProps } = mergeProps(getErrorTextProps(), props)
+		const { errorText } = useTextInputStyleContext()
+		const mergedClassName = cx(errorText, className)
 
 		useLayoutEffect(() => register.errorText(), [register])
 
-		return api.invalid ? (
-			<span
+		return invalid ? (
+			<p
 				role="alert"
 				{...mergedProps}
 				className={mergedClassName}

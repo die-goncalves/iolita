@@ -3,12 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { TextInput } from '.'
+import { useTextInputContext } from './text-input-context'
+import { useTextInputStyleContext } from './text-input-style-context'
 import {
 	type UseTextInputProps,
 	type UseTextInputReturn,
 	useTextInput
 } from './use-text-input'
-import { useTextInputContext } from './use-text-input-context'
 
 describe('text-input', () => {
 	afterEach(async () => {
@@ -93,8 +94,8 @@ describe('text-input', () => {
 			const rootRef = createRef<HTMLDivElement>()
 			const labelRef = createRef<HTMLLabelElement>()
 			const inputRef = createRef<HTMLInputElement>()
-			const supportingTextRef = createRef<HTMLSpanElement>()
-			const errorTextRef = createRef<HTMLSpanElement>()
+			const supportingTextRef = createRef<HTMLDivElement>()
+			const errorTextRef = createRef<HTMLParagraphElement>()
 
 			await render(
 				<TextInput.Root ref={rootRef} invalid>
@@ -112,8 +113,8 @@ describe('text-input', () => {
 			expect(rootRef.current).toBeInstanceOf(HTMLDivElement)
 			expect(labelRef.current).toBeInstanceOf(HTMLLabelElement)
 			expect(inputRef.current).toBeInstanceOf(HTMLInputElement)
-			expect(supportingTextRef.current).toBeInstanceOf(HTMLSpanElement)
-			expect(errorTextRef.current).toBeInstanceOf(HTMLSpanElement)
+			expect(supportingTextRef.current).toBeInstanceOf(HTMLDivElement)
+			expect(errorTextRef.current).toBeInstanceOf(HTMLParagraphElement)
 		})
 	})
 
@@ -227,7 +228,7 @@ describe('text-input', () => {
 	describe('use-text-input', () => {
 		it('generates an id when none is provided', async () => {
 			const { result } = await renderHook(() => useTextInput({}))
-			const { api } = result.current
+			const api = result.current
 
 			await vi.waitFor(() => {
 				expect(api.getRootProps().id).toBeTruthy()
@@ -242,7 +243,7 @@ describe('text-input', () => {
 			const { result } = await renderHook(() =>
 				useTextInput({ id: 'custom-id' })
 			)
-			const { api } = result.current
+			const api = result.current
 
 			expect(api.getRootProps().id).toBe('text-input:custom-id:root')
 			expect(api.getLabelProps().id).toBe('text-input:custom-id:label')
@@ -257,7 +258,7 @@ describe('text-input', () => {
 			const { result } = await renderHook(() =>
 				useTextInput({ id: 'custom-id', ids: { input: 'my-input' } })
 			)
-			const { api } = result.current
+			const api = result.current
 
 			expect(api.getInputProps().id).toBe('my-input')
 			expect(api.getLabelProps().id).toBe('text-input:custom-id:label')
@@ -275,16 +276,21 @@ describe('text-input', () => {
 		})
 	})
 
-	describe('use-text-input-context', () => {
-		it('throws error when useTextInputContext is used outside a TextInputProvider', async () => {
+	describe('context guards', () => {
+		it.each([
+			['useTextInputContext', useTextInputContext, '<TextInput.Root />'],
+			[
+				'useTextInputStyleContext',
+				useTextInputStyleContext,
+				'<TextInput.Root />'
+			]
+		])('throws error when %s is used outside its provider', async (name, hook, owner) => {
 			await expect(async () => {
-				await renderHook(() => useTextInputContext())
-			}).rejects.toThrow(
-				'useTextInputContext must be used within a TextInputProvider'
-			)
+				await renderHook(() => hook())
+			}).rejects.toThrow(`${name} must be used within ${owner}`)
 		})
 
-		it('returns the api, register and styles when used inside TextInput.Root', async () => {
+		it('provides the api when useTextInputContext is used inside TextInput.Root', async () => {
 			let contextValue: ReturnType<typeof useTextInputContext> | undefined
 
 			const Consumer = () => {
@@ -304,12 +310,12 @@ describe('text-input', () => {
 				expect(contextValue).toBeDefined()
 			})
 
-			expect(contextValue?.api).toMatchObject({ invalid: true })
-			expect(contextValue?.api).toHaveProperty('getInputProps')
+			expect(contextValue).toMatchObject({ invalid: true })
+			expect(contextValue).toHaveProperty('getInputProps')
+			expect(contextValue).toHaveProperty('getSupportingTextProps')
+			expect(contextValue).toHaveProperty('getErrorTextProps')
 			expect(contextValue?.register).toHaveProperty('supportingText')
 			expect(contextValue?.register).toHaveProperty('errorText')
-			expect(contextValue?.styles).toHaveProperty('root')
-			expect(contextValue?.styles).toHaveProperty('input')
 		})
 	})
 
@@ -321,7 +327,7 @@ describe('text-input', () => {
 			>(init => useTextInput(init ? { ...init } : {}), { initialProps })
 
 			const gate = () => (
-				<TextInput.RootProvider data-testid="root" {...result.current}>
+				<TextInput.RootProvider data-testid="root" value={result.current}>
 					<TextInput.Label data-testid="label">Label</TextInput.Label>
 					<TextInput.Input data-testid="input" />
 					<TextInput.ErrorText data-testid="error-text">
