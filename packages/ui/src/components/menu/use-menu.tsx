@@ -83,6 +83,29 @@ const machine = createMachine({
 	...baseMachine,
 	implementations: {
 		...baseMachine.implementations,
+		actions: {
+			...baseMachine.implementations?.actions,
+			suggestHighlightedItem({ context, event, refs }) {
+				const value = event.value
+				if (!value) return
+
+				const current = context.get('highlightedValue')
+
+				const isSiblingTriggerHighlighted =
+					current != null &&
+					current !== value &&
+					Object.values(refs.get('children')).some(
+						child => getTriggerId(child.scope) === current
+					)
+
+				if (current != null && !isSiblingTriggerHighlighted) {
+					context.set('lastHighlightedValue', value)
+					return
+				}
+
+				context.set('highlightedValue', value)
+			}
+		},
 		effects: {
 			...baseMachine.implementations?.effects,
 			trackInteractOutside({ refs, scope, prop, context, send }) {
