@@ -1004,7 +1004,7 @@ export const RootProvider: Story = {
 				data-testid="container"
 				ref={setContainer}
 			>
-				<Tooltip.RootProvider {...tooltipApi}>
+				<Tooltip.RootProvider value={tooltipApi}>
 					<Tooltip.Trigger asChild>
 						<Button variant="ghost">tooltip</Button>
 					</Tooltip.Trigger>

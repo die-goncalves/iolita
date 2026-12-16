@@ -4,33 +4,64 @@ import {
 	popover
 } from '@iolita/styled-system/recipes'
 import type * as zPopover from '@zag-js/popover'
-import { mergeProps, type PropTypes } from '@zag-js/react'
+import { mergeProps } from '@zag-js/react'
+import { createSplitProps } from '@zag-js/utils'
 import {
 	type ComponentPropsWithoutRef,
 	forwardRef,
 	type ReactNode
 } from 'react'
 import { Slot } from '../../utils/slot'
-import { type PopoverUserProps, usePopover } from './use-popover'
-import { PopoverProvider, usePopoverContext } from './use-popover-context'
+import { PopoverProvider, usePopoverContext } from './popover-context'
+import {
+	PopoverStyleProvider,
+	usePopoverStyleContext
+} from './popover-style-context'
+import {
+	propKeys,
+	type UsePopoverProps,
+	type UsePopoverReturn,
+	usePopover
+} from './use-popover'
 
-type RootProviderProps = zPopover.Api<PropTypes> &
-	PopoverVariantProps & { children: ReactNode }
-export function RootProvider({ children, ...props }: RootProviderProps) {
-	return <PopoverProvider {...props}>{children}</PopoverProvider>
+type RootProviderProps = PopoverVariantProps & {
+	children: ReactNode
+	value: UsePopoverReturn
+}
+export function RootProvider({
+	children,
+	value,
+	...variantProps
+}: RootProviderProps) {
+	const style = popover(variantProps)
+
+	return (
+		<PopoverProvider value={value}>
+			<PopoverStyleProvider value={style}>{children}</PopoverStyleProvider>
+		</PopoverProvider>
+	)
 }
 RootProvider.displayName = 'Popover.RootProvider'
 
-type RootProps = PopoverUserProps &
-	PopoverVariantProps & { children: ReactNode }
+type RootProps = UsePopoverProps & PopoverVariantProps & { children: ReactNode }
 export const Root = ({ children, ...props }: RootProps) => {
-	const api = usePopover(props)
+	const [popoverProps, variantProps] =
+		createSplitProps<UsePopoverProps>(propKeys)(props)
+	const api = usePopover(popoverProps)
+	const style = popover(variantProps)
 
-	return <PopoverProvider {...api}>{children}</PopoverProvider>
+	return (
+		<PopoverProvider value={api}>
+			<PopoverStyleProvider value={style}>{children}</PopoverStyleProvider>
+		</PopoverProvider>
+	)
 }
 Root.displayName = 'Popover.Root'
 
-type TriggerProps = Omit<ComponentPropsWithoutRef<'button'>, 'value'> &
+type TriggerProps = Omit<
+	ComponentPropsWithoutRef<'button'>,
+	keyof zPopover.TriggerProps
+> &
 	zPopover.TriggerProps & { asChild?: boolean }
 export const Trigger = forwardRef<HTMLButtonElement, TriggerProps>(
 	({ asChild, value, ...props }, forwardedRef) => {
@@ -41,7 +72,7 @@ export const Trigger = forwardRef<HTMLButtonElement, TriggerProps>(
 			}),
 			props
 		)
-		const { trigger } = popover()
+		const { trigger } = usePopoverStyleContext()
 		const mergedClassName = cx(trigger, className)
 
 		const Component = asChild ? Slot : 'button'
@@ -65,7 +96,7 @@ export const Positioner = forwardRef<HTMLDivElement, PositionerProps>(
 			getPositionerProps(),
 			props
 		)
-		const { positioner } = popover()
+		const { positioner } = usePopoverStyleContext()
 		const mergedClassName = cx(positioner, className)
 
 		return (
@@ -80,7 +111,7 @@ export const Content = forwardRef<HTMLDivElement, ContentProps>(
 	(props, forwardedRef) => {
 		const { getContentProps } = usePopoverContext()
 		const { className, ...mergedProps } = mergeProps(getContentProps(), props)
-		const { content } = popover()
+		const { content } = usePopoverStyleContext()
 		const mergedClassName = cx(content, className)
 
 		return (
@@ -95,7 +126,7 @@ export const Arrow = forwardRef<HTMLDivElement, ArrowProps>(
 	(props, forwardedRef) => {
 		const { getArrowProps } = usePopoverContext()
 		const { className, ...mergedProps } = mergeProps(getArrowProps(), props)
-		const { arrow } = popover()
+		const { arrow } = usePopoverStyleContext()
 		const mergedClassName = cx(arrow, className)
 
 		return (
@@ -110,7 +141,7 @@ export const ArrowTip = forwardRef<HTMLDivElement, ArrowTipProps>(
 	(props, forwardedRef) => {
 		const { getArrowTipProps } = usePopoverContext()
 		const { className, ...mergedProps } = mergeProps(getArrowTipProps(), props)
-		const { arrowTip } = popover()
+		const { arrowTip } = usePopoverStyleContext()
 		const mergedClassName = cx(arrowTip, className)
 
 		return (
@@ -130,7 +161,7 @@ export const CloseTrigger = forwardRef<HTMLButtonElement, CloseTriggerProps>(
 			getCloseTriggerProps(),
 			props
 		)
-		const { closeTrigger } = popover()
+		const { closeTrigger } = usePopoverStyleContext()
 		const mergedClassName = cx(closeTrigger, className)
 
 		const Component = asChild ? Slot : 'button'
@@ -151,7 +182,7 @@ export const Title = forwardRef<HTMLDivElement, TitleProps>(
 	(props, forwardedRef) => {
 		const { getTitleProps } = usePopoverContext()
 		const { className, ...mergedProps } = mergeProps(getTitleProps(), props)
-		const { title } = popover()
+		const { title } = usePopoverStyleContext()
 		const mergedClassName = cx(title, className)
 
 		return (
@@ -169,7 +200,7 @@ export const Description = forwardRef<HTMLDivElement, DescriptionProps>(
 			getDescriptionProps(),
 			props
 		)
-		const { description } = popover()
+		const { description } = usePopoverStyleContext()
 		const mergedClassName = cx(description, className)
 
 		return (

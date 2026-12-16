@@ -11,6 +11,7 @@ type TriggerItemProps = {
 const MenuTriggerItemContext = createContext<TriggerItemProps>({
 	getTriggerItemProps: () => undefined
 })
+MenuTriggerItemContext.displayName = 'MenuTriggerItemContext'
 
 type MenuTriggerItemProviderProps = TriggerItemProps & {
 	children: ReactNode

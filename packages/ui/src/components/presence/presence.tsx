@@ -6,16 +6,16 @@ import {
 } from 'react'
 import { useComposedRefs } from '../../utils/compose-refs'
 import { Slot } from '../../utils/slot'
-import { type UsePresenceProps, usePresence } from './use-presence'
+import { PresenceProvider, usePresenceContext } from './presence-context'
 import {
-	PresenceProvider,
-	type PresenceProviderProps,
-	usePresenceContext
-} from './use-presence-context'
+	type UsePresenceProps,
+	type UsePresenceReturn,
+	usePresence
+} from './use-presence'
 
-type RootProviderProps = PresenceProviderProps
-export function RootProvider({ children, ...props }: RootProviderProps) {
-	return <PresenceProvider {...props}>{children}</PresenceProvider>
+type RootProviderProps = { children: ReactNode; value: UsePresenceReturn }
+export function RootProvider({ children, value }: RootProviderProps) {
+	return <PresenceProvider value={value}>{children}</PresenceProvider>
 }
 RootProvider.displayName = 'Presence.RootProvider'
 
@@ -28,7 +28,7 @@ export const Root = ({ children, ...props }: RootProps) => {
 	const api = usePresence(props)
 
 	return (
-		<PresenceProvider {...api}>
+		<PresenceProvider value={api}>
 			{typeof children === 'function'
 				? children({ shouldUnmount: api.shouldUnmount })
 				: children}
@@ -52,12 +52,12 @@ export const Gate = forwardRef<HTMLDivElement, GateProps>(
 		const { getPresenceProps, setNode, shouldUnmount, present } =
 			usePresenceContext()
 		const composedRefs = useComposedRefs(setNode, forwardedRef)
-		const presenceAttrs = getPresenceProps({ activity })
 
 		if (shouldUnmount) return null
 
 		const Component = asChild ? Slot : 'div'
 
+		const presenceAttrs = getPresenceProps({ activity })
 		const dataAttrs = asChild
 			? {}
 			: { 'data-scope': 'presence', 'data-part': 'root' }
@@ -69,9 +69,7 @@ export const Gate = forwardRef<HTMLDivElement, GateProps>(
 				{...dataAttrs}
 				ref={composedRefs}
 			>
-				{typeof children === 'function'
-					? children({ ...presenceAttrs })
-					: children}
+				{typeof children === 'function' ? children(presenceAttrs) : children}
 			</Component>
 		)
 

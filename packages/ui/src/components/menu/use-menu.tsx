@@ -11,66 +11,68 @@ import {
 	type Api,
 	anatomy,
 	machine as baseMachine,
+	props as baseProps,
 	connect,
 	type Machine,
+	type PositioningOptions,
+	type Props,
 	type Service
 } from '@zag-js/menu'
-import {
-	mergeProps,
-	normalizeProps,
-	type PropTypes,
-	useMachine
-} from '@zag-js/react'
-import { isFunction } from '@zag-js/utils'
+import { normalizeProps, type PropTypes, useMachine } from '@zag-js/react'
+import { createSplitProps, isFunction } from '@zag-js/utils'
 import { useId } from 'react'
-import type { UserProps } from '../../types/infer-types'
+import type { DefaultPropKeys, UserProps } from '../../types/infer-types'
+import { removeUndefinedProps } from '../../utils/remove-undefined-props'
 
-function getContentId(ctx: Scope): string {
-	return ctx.ids?.content ?? `menu:${ctx.id}:content`
-}
-function getContentEl(ctx: Scope): HTMLElement | null {
-	return ctx.getById(getContentId(ctx))
-}
-function getContextTriggerEls(ctx: Scope) {
-	return queryAll(
-		ctx.getRootNode(),
-		`[data-scope="menu"][data-part="context-trigger"]${getByOwnerId(ctx.id)}`
-	)
-}
-function getTriggerId(ctx: Scope, value?: string) {
-	const customId = ctx.ids?.trigger
-	if (customId != null) return isFunction(customId) ? customId(value) : customId
-	return value ? `menu:${ctx.id}:trigger:${value}` : `menu:${ctx.id}:trigger`
-}
-function getTriggerEl(ctx: Scope) {
-	return ctx.getById(getTriggerId(ctx))
-}
-function getTriggerEls(ctx: Scope) {
-	return queryAll(
-		ctx.getRootNode(),
-		`[data-scope="menu"][data-part="trigger"]${getByOwnerId(ctx.id)}`
-	)
-}
-function getPortaledContentEl(scope: Scope) {
-	return (
-		getContentEl(scope) ?? scope.getDoc().getElementById(getContentId(scope))
-	)
-}
-function isTargetWithinMenuTree(
-	target: EventTarget | null,
-	children: Record<string, Service>
-) {
-	if (!isHTMLElement(target)) return false
-	for (const child of Object.values(children)) {
-		const childContent = getPortaledContentEl(child.scope)
-		if (childContent && contains(childContent, target)) return true
+const parts = anatomy.extendWith('surface').build()
 
-		const nested = child.refs.get('children')
-		if (nested && isTargetWithinMenuTree(target, nested)) return true
+export type Parts = keyof typeof parts
+
+const dom = {
+	getContentId: (ctx: Scope): string =>
+		ctx.ids?.content ?? `menu:${ctx.id}:content`,
+	getContentEl: (ctx: Scope): HTMLElement | null =>
+		ctx.getById(dom.getContentId(ctx)),
+	getContextTriggerEls: (ctx: Scope) =>
+		queryAll(
+			ctx.getRootNode(),
+			`[data-scope="menu"][data-part="context-trigger"]${getByOwnerId(ctx.id)}`
+		),
+	getPortaledContentEl: (scope: Scope) =>
+		dom.getContentEl(scope) ??
+		scope.getDoc().getElementById(dom.getContentId(scope)),
+	getSurfaceId: (ctx: Scope): string =>
+		ctx.ids?.surface ?? `menu:${ctx.id}:surface`,
+	getTriggerId: (ctx: Scope, value?: string) => {
+		const customId = ctx.ids?.trigger
+		if (customId != null)
+			return isFunction(customId) ? customId(value) : customId
+		return value ? `menu:${ctx.id}:trigger:${value}` : `menu:${ctx.id}:trigger`
+	},
+	getTriggerEl: (ctx: Scope) => ctx.getById(dom.getTriggerId(ctx)),
+	getTriggerEls: (ctx: Scope) => {
+		return queryAll(
+			ctx.getRootNode(),
+			`[data-scope="menu"][data-part="trigger"]${getByOwnerId(ctx.id)}`
+		)
+	},
+	isTargetWithinMenuTree: (
+		target: EventTarget | null,
+		children: Record<string, Service>
+	) => {
+		if (!isHTMLElement(target)) return false
+		for (const child of Object.values(children)) {
+			const childContent = dom.getPortaledContentEl(child.scope)
+			if (childContent && contains(childContent, target)) return true
+
+			const nested = child.refs.get('children')
+			if (nested && dom.isTargetWithinMenuTree(target, nested)) return true
+		}
+
+		return false
 	}
-
-	return false
 }
+
 function closeRootMenu(ctx: { parent: Service | null | undefined }) {
 	let parent = ctx.parent
 	while (parent?.context.get('isSubmenu')) {
@@ -83,20 +85,46 @@ const machine = createMachine({
 	...baseMachine,
 	implementations: {
 		...baseMachine.implementations,
+		actions: {
+			...baseMachine.implementations?.actions,
+			suggestHighlightedItem({ context, event, refs }) {
+				const value = event.value
+				if (!value) return
+
+				const current = context.get('highlightedValue')
+
+				const isSiblingTriggerHighlighted =
+					current != null &&
+					current !== value &&
+					Object.values(refs.get('children')).some(
+						child => dom.getTriggerId(child.scope) === current
+					)
+
+				if (current != null && !isSiblingTriggerHighlighted) {
+					context.set('lastHighlightedValue', value)
+					return
+				}
+
+				context.set('highlightedValue', value)
+			}
+		},
 		effects: {
 			...baseMachine.implementations?.effects,
 			trackInteractOutside({ refs, scope, prop, context, send }) {
-				const getContentEl2 = () => getContentEl(scope)
+				const getContentEl2 = () => dom.getContentEl(scope)
 				let restoreFocus = true
 				const isWithinAnyContextTrigger = (target: EventTarget | null) => {
-					return getContextTriggerEls(scope).some(el => contains(el, target))
+					return dom
+						.getContextTriggerEls(scope)
+						.some(el => contains(el, target))
 				}
 				return trackDismissableElement(getContentEl2, {
 					type: 'menu',
 					defer: true,
-					exclude: [getTriggerEl(scope), ...getTriggerEls(scope)].filter(
-						Boolean
-					),
+					exclude: [
+						dom.getTriggerEl(scope),
+						...dom.getTriggerEls(scope)
+					].filter(Boolean),
 					onInteractOutside: prop('onInteractOutside'),
 					onRequestDismiss: prop('onRequestDismiss'),
 					onFocusOutside(event) {
@@ -106,7 +134,7 @@ const machine = createMachine({
 							event.preventDefault()
 							return
 						}
-						if (isTargetWithinMenuTree(target, refs.get('children'))) {
+						if (dom.isTargetWithinMenuTree(target, refs.get('children'))) {
 							event.preventDefault()
 							return
 						}
@@ -141,41 +169,66 @@ const machine = createMachine({
 	}
 })
 
-const parts = anatomy.extendWith('surface').build()
-
-export const getSurfaceId = (ctx: Scope) =>
-	ctx.ids?.surface ?? `menu:${ctx.id}:surface`
+export type MenuUserProps = UserProps<Machine>
 
 type MenuApi<T extends PropTypes = PropTypes> = Api<T> & {
 	getSurfaceProps: () => T['element']
 }
+
 export type UseMenuReturn<T extends PropTypes = PropTypes> = {
 	api: MenuApi<T>
 	service: Service
 }
 
-export type MenuUserProps = UserProps<Machine>
+export type UseMenuProps = Omit<Props, 'id'> & { id?: string }
 
-export type UseMenuProps = MenuUserProps & {}
+export const propKeys: (keyof UseMenuProps)[] = baseProps
+
+export type PropsWithDefault = DefaultPropKeys<Machine>
+
+const defaultPropKeys: PropsWithDefault[] = [
+	'closeOnSelect',
+	'composite',
+	'loopFocus',
+	'positioning',
+	'typeahead'
+]
+
 export const useMenu = (props: UseMenuProps): UseMenuReturn => {
-	const defaultProps: UseMenuProps = {
-		id: useId(),
-		positioning: {
-			placement: 'top',
-			gutter: 8,
-			overflowPadding: 8,
-			arrowPadding: 0
-		}
+	const generatedId = useId()
+
+	const {
+		id = generatedId,
+		positioning: userPositioning,
+		...useMenuProps
+	} = props
+
+	const positioning: PositioningOptions = {
+		placement: 'top',
+		gutter: 8,
+		overflowPadding: 8,
+		arrowPadding: 0,
+		...userPositioning
 	}
 
-	const userProps = mergeProps(defaultProps, props)
+	const [defaultProps, machineProps] =
+		createSplitProps<Pick<UseMenuProps, PropsWithDefault>>(defaultPropKeys)(
+			useMenuProps
+		)
 
-	const service = useMachine(machine, userProps)
+	const defaults = removeUndefinedProps(defaultProps)
+
+	const service = useMachine(machine, {
+		id,
+		positioning,
+		...machineProps,
+		...defaults
+	})
 
 	const getSurfaceProps = () =>
 		normalizeProps.element({
 			...parts.surface.attrs,
-			id: getSurfaceId(service.scope)
+			id: dom.getSurfaceId(service.scope)
 		})
 
 	const api = connect(service, normalizeProps)

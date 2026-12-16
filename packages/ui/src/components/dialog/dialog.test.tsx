@@ -5,8 +5,10 @@ import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { Dialog, type UseDialogProps, useDialog } from '.'
 import * as stories from './dialog.stories'
+import { useDialogContext } from './dialog-context'
+import { useDialogStyleContext } from './dialog-style-context'
+import { useDialogVariantContext } from './dialog-variant-context'
 import type { DialogApi } from './use-dialog'
-import { useDialogContext } from './use-dialog-context'
 
 const { Overview, SharedContent } = composeStories(stories)
 
@@ -379,16 +381,18 @@ describe('dialog', () => {
 		})
 	})
 
-	describe('use-dialog-context', () => {
-		it('throws an error when used outside a DialogProvider', async () => {
+	describe('context guards', () => {
+		it.each([
+			['useDialogContext', useDialogContext, '<Dialog.Root />'],
+			['useDialogStyleContext', useDialogStyleContext, '<Dialog.Root />'],
+			['useDialogVariantContext', useDialogVariantContext, '<Dialog.Root />']
+		])('throws error when %s is used outside its provider', async (name, hook, owner) => {
 			await expect(async () => {
-				await renderHook(() => useDialogContext())
-			}).rejects.toThrow(
-				'useDialogContext must be used within a DialogProvider'
-			)
+				await renderHook(() => hook())
+			}).rejects.toThrow(`${name} must be used within ${owner}`)
 		})
 
-		it('returns the dialog api when used inside a Dialog.Provider', async () => {
+		it('provides the api when useDialogContext is used inside Dialog.Root', async () => {
 			let contextValue: ReturnType<typeof useDialogContext> | undefined
 
 			const Consumer = () => {
@@ -433,7 +437,7 @@ describe('dialog', () => {
 				{ initialProps }
 			)
 			const gate = () => (
-				<Dialog.RootProvider {...result.current}>
+				<Dialog.RootProvider value={result.current}>
 					<Dialog.Trigger>Trigger</Dialog.Trigger>
 					<Dialog.Backdrop />
 					<Dialog.Positioner>

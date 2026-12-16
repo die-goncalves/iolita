@@ -3,15 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { Checkbox } from '.'
+import { useCheckboxContext } from './checkbox-context'
+import { useCheckboxGroupContext } from './checkbox-group-context'
+import { useCheckboxStyleContext } from './checkbox-style-context'
 import {
 	type CheckboxUserProps,
 	type UseCheckboxProps,
 	type UseCheckboxReturn,
 	useCheckbox
 } from './use-checkbox'
-import { useCheckboxContext } from './use-checkbox-context'
 import { useCheckboxGroup } from './use-checkbox-group'
-import { useCheckboxGroupContext } from './use-checkbox-group-context'
 
 function Item({ label, ...props }: { label: string } & CheckboxUserProps) {
 	return (
@@ -376,12 +377,13 @@ describe('checkbox', () => {
 	})
 
 	describe('context guards', () => {
-		it('throws error when useCheckboxContext is used outside a CheckboxProvider', async () => {
+		it.each([
+			['useCheckboxContext', useCheckboxContext, '<Checkbox.Root />'],
+			['useCheckboxStyleContext', useCheckboxStyleContext, '<Checkbox.Root />']
+		])('throws error when %s is used outside its provider', async (name, hook, owner) => {
 			await expect(async () => {
-				await renderHook(() => useCheckboxContext())
-			}).rejects.toThrow(
-				'useCheckboxContext must be used within a CheckboxProvider'
-			)
+				await renderHook(() => hook())
+			}).rejects.toThrow(`${name} must be used within ${owner}`)
 		})
 
 		it('returns null when useCheckboxGroupContext is used outside Checkbox.Group', async () => {
@@ -414,8 +416,8 @@ describe('checkbox', () => {
 			const { result } = await renderHook(() => useCheckbox({}))
 
 			await vi.waitFor(() => {
-				expect(result.current.api.getRootProps().id).toBeTruthy()
-				expect(result.current.api.getHiddenInputProps().id).toBeTruthy()
+				expect(result.current.getRootProps().id).toBeTruthy()
+				expect(result.current.getHiddenInputProps().id).toBeTruthy()
 			})
 		})
 
@@ -424,22 +426,22 @@ describe('checkbox', () => {
 				useCheckbox({ id: 'custom-id' })
 			)
 
-			expect(result.current.api.getRootProps().id).toContain('custom-id')
-			expect(result.current.api.getHiddenInputProps().id).toContain('custom-id')
+			expect(result.current.getRootProps().id).toContain('custom-id')
+			expect(result.current.getHiddenInputProps().id).toContain('custom-id')
 		})
 
 		it('exposes the invalid and value props on the returned api', async () => {
 			const { result } = await renderHook(() => useCheckbox({ invalid: true }))
 
-			expect(result.current.api.invalid).toBe(true)
-			expect(result.current.api.value).toBe('on')
+			expect(result.current.invalid).toBe(true)
+			expect(result.current.value).toBe('on')
 		})
 
 		it('leaves aria-describedby undefined on the hidden input outside a group', async () => {
 			const { result } = await renderHook(() => useCheckbox({}))
 
 			expect(
-				result.current.api.getHiddenInputProps()['aria-describedby']
+				result.current.getHiddenInputProps()['aria-describedby']
 			).toBeUndefined()
 		})
 	})
@@ -465,18 +467,16 @@ describe('checkbox', () => {
 				})
 			)
 
-			expect(
-				result.current.api.getItemProps({ value: 'option-1' })
-			).toMatchObject({
+			expect(result.current.getItemProps({ value: 'option-1' })).toMatchObject({
 				name: 'options',
 				checked: true,
 				disabled: true,
 				readOnly: true,
 				invalid: true
 			})
-			expect(
-				result.current.api.getItemProps({ value: 'option-2' }).checked
-			).toBe(false)
+			expect(result.current.getItemProps({ value: 'option-2' }).checked).toBe(
+				false
+			)
 		})
 	})
 
@@ -491,7 +491,7 @@ describe('checkbox', () => {
 
 			const gate = () => (
 				<Checkbox.RootProvider
-					{...result.current}
+					value={result.current}
 					ref={rootRef}
 					data-testid="root"
 					className="custom-root"

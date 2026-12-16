@@ -1,7 +1,8 @@
 import { cx } from '@iolita/styled-system/css'
-import type { DialogVariantProps } from '@iolita/styled-system/recipes'
+import { type DialogVariantProps, dialog } from '@iolita/styled-system/recipes'
 import type * as zDialog from '@zag-js/dialog'
 import { mergeProps } from '@zag-js/react'
+import { createSplitProps } from '@zag-js/utils'
 import {
 	type ComponentPropsWithoutRef,
 	type ForwardedRef,
@@ -9,66 +10,80 @@ import {
 	type ReactNode
 } from 'react'
 import { Slot } from '../../utils/slot'
-import { type DialogApi, type DialogUserProps, useDialog } from './use-dialog'
-import { DialogProvider, useDialogContext } from './use-dialog-context'
+import { DialogProvider, useDialogContext } from './dialog-context'
+import {
+	DialogStyleProvider,
+	useDialogStyleContext
+} from './dialog-style-context'
+import {
+	DialogVariantProvider,
+	useDialogVariantContext
+} from './dialog-variant-context'
+import {
+	propKeys,
+	type UseDialogProps,
+	type UseDialogReturn,
+	useDialog
+} from './use-dialog'
 
-type RootProviderProps = DialogApi &
-	DialogVariantProps & { children: ReactNode }
+type RootProviderProps = DialogVariantProps & {
+	children: ReactNode
+	value: UseDialogReturn
+}
 export function RootProvider({
-	size,
-	scrollBehavior,
-	placement,
 	children,
-	...props
+	value,
+	...variantProps
 }: RootProviderProps) {
+	const style = dialog(variantProps)
+
 	return (
-		<DialogProvider
-			size={size}
-			scrollBehavior={scrollBehavior}
-			placement={placement}
-			{...props}
-		>
-			{children}
+		<DialogProvider value={value}>
+			<DialogStyleProvider value={style}>
+				<DialogVariantProvider value={variantProps}>
+					{children}
+				</DialogVariantProvider>
+			</DialogStyleProvider>
 		</DialogProvider>
 	)
 }
 RootProvider.displayName = 'Dialog.RootProvider'
 
-type RootProps = DialogUserProps & DialogVariantProps & { children: ReactNode }
-export const Root = ({
-	size,
-	scrollBehavior,
-	placement,
-	children,
-	...props
-}: RootProps) => {
-	const api = useDialog(props)
+type RootProps = UseDialogProps & DialogVariantProps & { children: ReactNode }
+export const Root = ({ children, ...props }: RootProps) => {
+	const [dialogProps, variantProps] =
+		createSplitProps<UseDialogProps>(propKeys)(props)
+	const api = useDialog(dialogProps)
+	const style = dialog(variantProps)
 
 	return (
-		<DialogProvider
-			size={size}
-			scrollBehavior={scrollBehavior}
-			placement={placement}
-			{...api}
-		>
-			{children}
+		<DialogProvider value={api}>
+			<DialogStyleProvider value={style}>
+				<DialogVariantProvider value={variantProps}>
+					{children}
+				</DialogVariantProvider>
+			</DialogStyleProvider>
 		</DialogProvider>
 	)
 }
 Root.displayName = 'Dialog.Root'
 
-type TriggerProps = Omit<ComponentPropsWithoutRef<'button'>, 'value'> &
+type TriggerProps = Omit<
+	ComponentPropsWithoutRef<'button'>,
+	keyof zDialog.TriggerProps
+> &
 	zDialog.TriggerProps & { asChild?: boolean }
 export const Trigger = forwardRef<HTMLButtonElement, TriggerProps>(
 	({ asChild, value, ...props }, forwardedRef) => {
-		const { getTriggerProps, styles } = useDialogContext()
+		const { getTriggerProps } = useDialogContext()
 		const { className, ...mergedProps } = mergeProps(
 			getTriggerProps({
 				...(value ? { value } : {})
 			}),
 			props
 		)
-		const mergedClassName = cx(styles.trigger, className)
+		const { trigger } = useDialogStyleContext()
+		const mergedClassName = cx(trigger, className)
 
 		const Component = asChild ? Slot : 'button'
 
@@ -86,9 +101,10 @@ Trigger.displayName = 'Dialog.Trigger'
 type BackdropProps = ComponentPropsWithoutRef<'div'>
 export const Backdrop = forwardRef<HTMLDivElement, BackdropProps>(
 	(props, forwardedRef) => {
-		const { getBackdropProps, styles } = useDialogContext()
+		const { getBackdropProps } = useDialogContext()
 		const { className, ...mergedProps } = mergeProps(getBackdropProps(), props)
-		const mergedClassName = cx(styles.backdrop, className)
+		const { backdrop } = useDialogStyleContext()
+		const mergedClassName = cx(backdrop, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -100,12 +116,13 @@ Backdrop.displayName = 'Dialog.Backdrop'
 type PositionerProps = ComponentPropsWithoutRef<'div'>
 export const Positioner = forwardRef<HTMLDivElement, PositionerProps>(
 	(props, forwardedRef) => {
-		const { getPositionerProps, styles } = useDialogContext()
+		const { getPositionerProps } = useDialogContext()
 		const { className, ...mergedProps } = mergeProps(
 			getPositionerProps(),
 			props
 		)
-		const mergedClassName = cx(styles.positioner, className)
+		const { positioner } = useDialogStyleContext()
+		const mergedClassName = cx(positioner, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -117,9 +134,11 @@ Positioner.displayName = 'Dialog.Positioner'
 type ContentProps = ComponentPropsWithoutRef<'div'>
 export const Content = forwardRef<HTMLDivElement, ContentProps>(
 	(props, forwardedRef) => {
-		const { getContentProps, placement, styles } = useDialogContext()
+		const { getContentProps } = useDialogContext()
 		const { className, ...mergedProps } = mergeProps(getContentProps(), props)
-		const mergedClassName = cx(styles.content, className)
+		const { placement } = useDialogVariantContext()
+		const { content } = useDialogStyleContext()
+		const mergedClassName = cx(content, className)
 
 		return (
 			<div
@@ -138,12 +157,13 @@ type CloseTriggerProps = ComponentPropsWithoutRef<'button'> & {
 }
 export const CloseTrigger = forwardRef<HTMLButtonElement, CloseTriggerProps>(
 	({ asChild, ...props }, forwardedRef) => {
-		const { getCloseTriggerProps, styles } = useDialogContext()
+		const { getCloseTriggerProps } = useDialogContext()
 		const { className, ...mergedProps } = mergeProps(
 			getCloseTriggerProps(),
 			props
 		)
-		const mergedClassName = cx(styles.closeTrigger, className)
+		const { closeTrigger } = useDialogStyleContext()
+		const mergedClassName = cx(closeTrigger, className)
 
 		const Component = asChild ? Slot : 'button'
 
@@ -161,9 +181,10 @@ CloseTrigger.displayName = 'Dialog.CloseTrigger'
 type HeadlineProps = ComponentPropsWithoutRef<'div'>
 export const Headline = forwardRef<HTMLDivElement, HeadlineProps>(
 	(props, forwardedRef) => {
-		const { getHeadlineProps, styles } = useDialogContext()
+		const { getHeadlineProps } = useDialogContext()
 		const { className, ...mergedProps } = mergeProps(getHeadlineProps(), props)
-		const mergedClassName = cx(styles.headline, className)
+		const { headline } = useDialogStyleContext()
+		const mergedClassName = cx(headline, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -181,9 +202,10 @@ export const Title = forwardRef(
 		{ as, ...props }: TitleProps<T>,
 		forwardedRef: ForwardedRef<HTMLHeadingElement>
 	) => {
-		const { getTitleProps, styles } = useDialogContext()
+		const { getTitleProps } = useDialogContext()
 		const { className, ...mergedProps } = mergeProps(getTitleProps(), props)
-		const mergedClassName = cx(styles.title, className)
+		const { title } = useDialogStyleContext()
+		const mergedClassName = cx(title, className)
 
 		const Component = as || 'h3'
 
@@ -201,12 +223,13 @@ Title.displayName = 'Dialog.Title'
 type DescriptionProps = ComponentPropsWithoutRef<'div'>
 export const Description = forwardRef<HTMLDivElement, DescriptionProps>(
 	(props, forwardedRef) => {
-		const { getDescriptionProps, styles } = useDialogContext()
+		const { getDescriptionProps } = useDialogContext()
 		const { className, ...mergedProps } = mergeProps(
 			getDescriptionProps(),
 			props
 		)
-		const mergedClassName = cx(styles.description, className)
+		const { description } = useDialogStyleContext()
+		const mergedClassName = cx(description, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -218,9 +241,10 @@ Description.displayName = 'Dialog.Description'
 type ActionProps = ComponentPropsWithoutRef<'div'>
 export const Action = forwardRef<HTMLDivElement, ActionProps>(
 	(props, forwardedRef) => {
-		const { getActionProps, styles } = useDialogContext()
+		const { getActionProps } = useDialogContext()
 		const { className, ...mergedProps } = mergeProps(getActionProps(), props)
-		const mergedClassName = cx(styles.action, className)
+		const { action } = useDialogStyleContext()
+		const mergedClassName = cx(action, className)
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef} />

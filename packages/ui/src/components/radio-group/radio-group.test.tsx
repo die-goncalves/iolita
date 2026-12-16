@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { RadioGroup, type UseRadioGroupProps, useRadioGroup } from '.'
+import { useRadioGroupContext } from './radio-group-context'
+import { useRadioGroupStyleContext } from './radio-group-style-context'
 import type { UseRadioGroupReturn } from './use-radio-group'
-import { useRadioGroupContext } from './use-radio-group-context'
 
 const options = ['option-1', 'option-2'] as const
 type Options = (typeof options)[number]
@@ -147,8 +148,8 @@ describe('radio-group', () => {
 			const itemControlRef = createRef<HTMLDivElement>()
 			const itemIndicatorRef = createRef<HTMLDivElement>()
 			const itemTextRef = createRef<HTMLDivElement>()
-			const supportingTextRef = createRef<HTMLSpanElement>()
-			const errorTextRef = createRef<HTMLSpanElement>()
+			const supportingTextRef = createRef<HTMLDivElement>()
+			const errorTextRef = createRef<HTMLParagraphElement>()
 
 			await render(
 				<RadioGroup.Root ref={rootRef} invalid>
@@ -178,8 +179,8 @@ describe('radio-group', () => {
 			expect(itemControlRef.current).toBeInstanceOf(HTMLDivElement)
 			expect(itemIndicatorRef.current).toBeInstanceOf(HTMLDivElement)
 			expect(itemTextRef.current).toBeInstanceOf(HTMLDivElement)
-			expect(supportingTextRef.current).toBeInstanceOf(HTMLSpanElement)
-			expect(errorTextRef.current).toBeInstanceOf(HTMLSpanElement)
+			expect(supportingTextRef.current).toBeInstanceOf(HTMLDivElement)
+			expect(errorTextRef.current).toBeInstanceOf(HTMLParagraphElement)
 		})
 	})
 
@@ -287,34 +288,6 @@ describe('radio-group', () => {
 					'aria-describedby',
 					screen.getByTestId('supporting-text').element().id
 				)
-		})
-
-		it('delegates rendering and radio group attributes directly to the child element', async () => {
-			const ref = createRef<HTMLParagraphElement>()
-
-			const screen = await render(
-				<RadioGroup.Root>
-					<RadioGroup.Label>Label</RadioGroup.Label>
-					<Items />
-					<RadioGroup.SupportingText asChild ref={ref}>
-						<p data-testid="supporting-text">Some supporting text.</p>
-					</RadioGroup.SupportingText>
-				</RadioGroup.Root>
-			)
-
-			const supportingText = screen.getByTestId('supporting-text')
-
-			expect(supportingText.element().tagName).toBe('P')
-			await expect
-				.element(supportingText)
-				.toHaveAttribute('data-scope', 'radio-group')
-			await expect
-				.element(supportingText)
-				.toHaveAttribute('data-part', 'supporting-text')
-			expect(ref.current).toBe(supportingText.element())
-			await expect
-				.element(screen.getByRole('radiogroup'))
-				.toHaveAttribute('aria-describedby', supportingText.element().id)
 		})
 	})
 
@@ -447,7 +420,7 @@ describe('radio-group', () => {
 	describe('use-radio-group', () => {
 		it('generates an id when none is provided', async () => {
 			const { result } = await renderHook(() => useRadioGroup({}))
-			const { api } = result.current
+			const api = result.current
 
 			expect(api.getRootProps().id).toBeTruthy()
 			expect(api.getLabelProps().id).toBeTruthy()
@@ -464,7 +437,7 @@ describe('radio-group', () => {
 			const { result } = await renderHook(() =>
 				useRadioGroup({ id: 'custom-id' })
 			)
-			const { api } = result.current
+			const api = result.current
 
 			expect(api.getRootProps().id).toBe('radio-group:custom-id')
 			expect(api.getLabelProps().id).toBe('radio-group:custom-id:label')
@@ -496,7 +469,7 @@ describe('radio-group', () => {
 				useRadioGroup({ invalid: true })
 			)
 
-			expect(result.current.api.invalid).toBe(true)
+			expect(result.current.invalid).toBe(true)
 		})
 
 		it('keeps a stable register reference between renders', async () => {
@@ -509,16 +482,21 @@ describe('radio-group', () => {
 		})
 	})
 
-	describe('use-radio-group-context', () => {
-		it('throws error when useRadioGroupContext is used outside a RadioGroupProvider', async () => {
+	describe('context guards', () => {
+		it.each([
+			['useRadioGroupContext', useRadioGroupContext, '<RadioGroup.Root />'],
+			[
+				'useRadioGroupStyleContext',
+				useRadioGroupStyleContext,
+				'<RadioGroup.Root />'
+			]
+		])('throws error when %s is used outside its provider', async (name, hook, owner) => {
 			await expect(async () => {
-				await renderHook(() => useRadioGroupContext())
-			}).rejects.toThrow(
-				'useRadioGroupContext must be used within a RadioGroupProvider'
-			)
+				await renderHook(() => hook())
+			}).rejects.toThrow(`${name} must be used within ${owner}`)
 		})
 
-		it('returns the api, register and styles when used inside RadioGroup.Root', async () => {
+		it('provides the api when useRadioGroupContext is used inside RadioGroup.Root', async () => {
 			let contextValue: ReturnType<typeof useRadioGroupContext> | undefined
 
 			const Consumer = () => {
@@ -538,12 +516,10 @@ describe('radio-group', () => {
 				expect(contextValue).toBeDefined()
 			})
 
-			expect(contextValue?.api).toMatchObject({ invalid: true })
-			expect(contextValue?.api).toHaveProperty('getItemIndicatorProps')
+			expect(contextValue).toMatchObject({ invalid: true })
+			expect(contextValue).toHaveProperty('getItemIndicatorProps')
 			expect(contextValue?.register).toHaveProperty('supportingText')
 			expect(contextValue?.register).toHaveProperty('errorText')
-			expect(contextValue?.styles).toHaveProperty('root')
-			expect(contextValue?.styles).toHaveProperty('itemIndicator')
 		})
 	})
 
@@ -558,7 +534,7 @@ describe('radio-group', () => {
 
 			const gate = () => (
 				<RadioGroup.RootProvider
-					{...result.current}
+					value={result.current}
 					ref={rootRef}
 					data-testid="root"
 					className="custom-root"

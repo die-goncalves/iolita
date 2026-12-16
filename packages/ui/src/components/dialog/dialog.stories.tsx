@@ -956,10 +956,10 @@ export const RootProvider: Story = {
 
 		return (
 			<Dialog.RootProvider
+				value={dialogApi}
 				placement={placement}
 				scrollBehavior={scrollBehavior}
 				size={size}
-				{...dialogApi}
 			>
 				<Dialog.Trigger asChild>
 					<Button variant="ghost">Dialog</Button>

@@ -5,47 +5,74 @@ import {
 } from '@iolita/styled-system/recipes'
 import { mergeProps } from '@zag-js/react'
 import type * as zTooltip from '@zag-js/tooltip'
+import { createSplitProps } from '@zag-js/utils'
 import {
 	type ComponentPropsWithoutRef,
 	forwardRef,
 	type ReactNode
 } from 'react'
 import { Slot } from '../../utils/slot'
+import { TooltipProvider, useTooltipContext } from './tooltip-context'
 import {
-	type TooltipUserProps,
+	TooltipStyleProvider,
+	useTooltipStyleContext
+} from './tooltip-style-context'
+import {
+	propKeys,
+	type UseTooltipProps,
 	type UseTooltipReturn,
 	useTooltip
 } from './use-tooltip'
-import { TooltipProvider, useTooltipContext } from './use-tooltip-context'
 
-type RootProviderProps = UseTooltipReturn &
-	TooltipVariantProps & { children: ReactNode }
-export function RootProvider({ children, ...props }: RootProviderProps) {
-	return <TooltipProvider {...props}>{children}</TooltipProvider>
+type RootProviderProps = TooltipVariantProps & {
+	children: ReactNode
+	value: UseTooltipReturn
+}
+export function RootProvider({
+	children,
+	value,
+	...variantProps
+}: RootProviderProps) {
+	const style = tooltip(variantProps)
+
+	return (
+		<TooltipProvider value={value}>
+			<TooltipStyleProvider value={style}>{children}</TooltipStyleProvider>
+		</TooltipProvider>
+	)
 }
 RootProvider.displayName = 'Tooltip.RootProvider'
 
-type RootProps = TooltipUserProps &
-	TooltipVariantProps & { children: ReactNode }
+type RootProps = UseTooltipProps & TooltipVariantProps & { children: ReactNode }
 export const Root = ({ children, ...props }: RootProps) => {
-	const api = useTooltip(props)
+	const [selectProps, variantProps] =
+		createSplitProps<UseTooltipProps>(propKeys)(props)
+	const api = useTooltip(selectProps)
+	const style = tooltip(variantProps)
 
-	return <TooltipProvider {...api}>{children}</TooltipProvider>
+	return (
+		<TooltipProvider value={api}>
+			<TooltipStyleProvider value={style}>{children}</TooltipStyleProvider>
+		</TooltipProvider>
+	)
 }
 Root.displayName = 'Tooltip.Root'
 
-type TriggerProps = Omit<ComponentPropsWithoutRef<'button'>, 'value'> &
+type TriggerProps = Omit<
+	ComponentPropsWithoutRef<'button'>,
+	keyof zTooltip.TriggerProps
+> &
 	zTooltip.TriggerProps & { asChild?: boolean }
 export const Trigger = forwardRef<HTMLButtonElement, TriggerProps>(
 	({ asChild, value, ...props }, forwardedRef) => {
 		const { getTriggerProps } = useTooltipContext()
 		const { className, ...mergedProps } = mergeProps(
 			getTriggerProps({
-				...(value ? { value } : {})
+				...(value !== undefined ? { value } : {})
 			}),
 			props
 		)
-		const { trigger } = tooltip()
+		const { trigger } = useTooltipStyleContext()
 		const mergedClassName = cx(trigger, className)
 
 		const Component = asChild ? Slot : 'button'
@@ -69,7 +96,7 @@ export const Positioner = forwardRef<HTMLDivElement, PositionerProps>(
 			getPositionerProps(),
 			props
 		)
-		const { positioner } = tooltip()
+		const { positioner } = useTooltipStyleContext()
 		const mergedClassName = cx(positioner, className)
 
 		return (
@@ -84,7 +111,7 @@ export const Content = forwardRef<HTMLDivElement, ContentProps>(
 	(props, forwardedRef) => {
 		const { getContentProps } = useTooltipContext()
 		const { className, ...mergedProps } = mergeProps(getContentProps(), props)
-		const { content } = tooltip()
+		const { content } = useTooltipStyleContext()
 		const mergedClassName = cx(content, className)
 
 		return (
@@ -99,7 +126,7 @@ export const Arrow = forwardRef<HTMLDivElement, ArrowProps>(
 	(props, forwardedRef) => {
 		const { getArrowProps } = useTooltipContext()
 		const { className, ...mergedProps } = mergeProps(getArrowProps(), props)
-		const { arrow } = tooltip()
+		const { arrow } = useTooltipStyleContext()
 		const mergedClassName = cx(arrow, className)
 
 		return (
@@ -114,7 +141,7 @@ export const ArrowTip = forwardRef<HTMLDivElement, ArrowTipProps>(
 	(props, forwardedRef) => {
 		const { getArrowTipProps } = useTooltipContext()
 		const { className, ...mergedProps } = mergeProps(getArrowTipProps(), props)
-		const { arrowTip } = tooltip()
+		const { arrowTip } = useTooltipStyleContext()
 		const mergedClassName = cx(arrowTip, className)
 
 		return (
@@ -132,7 +159,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(
 			getScrollAreaProps(),
 			props
 		)
-		const { scrollArea } = tooltip()
+		const { scrollArea } = useTooltipStyleContext()
 		const mergedClassName = cx(scrollArea, className)
 
 		return (
@@ -152,7 +179,7 @@ export const ScrollAreaViewport = forwardRef<
 		getScrollAreaViewportProps(),
 		props
 	)
-	const { scrollAreaViewport } = tooltip()
+	const { scrollAreaViewport } = useTooltipStyleContext()
 	const mergedClassName = cx(scrollAreaViewport, className)
 
 	return <div {...mergedProps} className={mergedClassName} ref={forwardedRef} />
@@ -164,7 +191,7 @@ export const Body = forwardRef<HTMLDivElement, BodyProps>(
 	(props, forwardedRef) => {
 		const { getBodyProps } = useTooltipContext()
 		const { className, ...mergedProps } = mergeProps(getBodyProps(), props)
-		const { body } = tooltip()
+		const { body } = useTooltipStyleContext()
 		const mergedClassName = cx(body, className)
 
 		return (

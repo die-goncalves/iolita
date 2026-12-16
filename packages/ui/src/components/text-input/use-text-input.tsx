@@ -1,4 +1,5 @@
 import { createAnatomy } from '@zag-js/anatomy'
+import { createScope, type Scope } from '@zag-js/core'
 import { ariaAttr, dataAttr } from '@zag-js/dom-query'
 import { normalizeProps, type PropTypes } from '@zag-js/react'
 import { createSplitProps } from '@zag-js/utils'
@@ -11,8 +12,10 @@ import {
 } from 'react'
 
 const parts = createAnatomy('text-input')
-	.parts('root', 'label', 'input', 'supportingText', 'errorText')
+	.parts('errorText', 'input', 'label', 'root', 'supportingText')
 	.build()
+
+export type Parts = keyof typeof parts
 
 type ElementIds = {
 	root?: string | undefined
@@ -22,28 +25,20 @@ type ElementIds = {
 	errorText?: string | undefined
 }
 
-type Scope = {
-	id?: string | undefined
-	ids?: ElementIds | undefined
+const dom = {
+	getErrorTextId: (ctx: Scope) =>
+		ctx.ids?.errorText ?? `text-input:${ctx.id}:error-text`,
+	getInputId: (ctx: Scope) => ctx.ids?.input ?? `text-input:${ctx.id}:input`,
+	getLabelId: (ctx: Scope) => ctx.ids?.label ?? `text-input:${ctx.id}:label`,
+	getRootId: (ctx: Scope) => ctx.ids?.root ?? `text-input:${ctx.id}:root`,
+	getSupportingTextId: (ctx: Scope) =>
+		ctx.ids?.supportingText ?? `text-input:${ctx.id}:supporting-text`
 }
-
-const getRootId = (ctx: Scope) => ctx.ids?.root ?? `text-input:${ctx.id}:root`
-
-const getLabelId = (ctx: Scope) =>
-	ctx.ids?.label ?? `text-input:${ctx.id}:label`
-
-const getInputId = (ctx: Scope) =>
-	ctx.ids?.input ?? `text-input:${ctx.id}:input`
-
-const getSupportingTextId = (ctx: Scope) =>
-	ctx.ids?.supportingText ?? `text-input:${ctx.id}:supporting-text`
-
-const getErrorTextId = (ctx: Scope) =>
-	ctx.ids?.errorText ?? `text-input:${ctx.id}:error-text`
 
 export type TextInputUserProps = {
 	autoComplete?: HTMLInputAutoCompleteAttribute | undefined
 	disabled?: boolean | undefined
+	getRootNode?: (() => ShadowRoot | Document | Node) | undefined
 	id?: string | undefined
 	ids?: ElementIds | undefined
 	invalid?: boolean | undefined
@@ -64,34 +59,45 @@ export const splitTextInputProps = createSplitProps<TextInputUserProps>([
 ])
 
 type TextInputApi<T extends PropTypes = PropTypes> = {
-	getRootProps: () => T['element']
-	getLabelProps: () => T['label']
+	getErrorTextProps: () => T['p']
 	getInputProps: () => T['input']
-	getSupportingTextProps: () => T['element']
-	getErrorTextProps: () => T['element']
+	getLabelProps: () => T['label']
+	getRootProps: () => T['element']
+	getSupportingTextProps: () => T['div']
+	invalid: boolean
 }
 
-export type UseTextInputReturn<T extends PropTypes = PropTypes> = {
-	api: TextInputApi<T> & Pick<TextInputUserProps, 'invalid'>
-	register: {
-		supportingText: EffectCallback
-		errorText: EffectCallback
+export type UseTextInputReturn<T extends PropTypes = PropTypes> =
+	TextInputApi<T> & {
+		register: {
+			errorText: EffectCallback
+			supportingText: EffectCallback
+		}
 	}
-}
 
-export type UseTextInputProps = TextInputUserProps & {}
+export type UseTextInputProps = TextInputUserProps
 export const useTextInput = (props: UseTextInputProps): UseTextInputReturn => {
 	const generatedId = useId()
+
 	const {
 		autoComplete,
 		disabled,
+		getRootNode,
+		id = generatedId,
 		ids,
-		invalid,
+		invalid = false,
 		name,
 		readOnly,
-		required,
-		id = generatedId
+		required
 	} = props
+
+	const scope = useMemo(() => {
+		return createScope({
+			id,
+			ids,
+			getRootNode: () => (getRootNode?.() ?? document) as Document | ShadowRoot
+		})
+	}, [id, ids, getRootNode])
 
 	const [hasSupportingText, setHasSupportingText] = useState(false)
 	const [hasErrorText, setHasErrorText] = useState(false)
@@ -112,8 +118,8 @@ export const useTextInput = (props: UseTextInputProps): UseTextInputReturn => {
 
 	const describedBy =
 		[
-			hasSupportingText && getSupportingTextId({ id, ids }),
-			hasErrorText && invalid && getErrorTextId({ id, ids })
+			hasSupportingText && dom.getSupportingTextId(scope),
+			hasErrorText && invalid && dom.getErrorTextId(scope)
 		]
 			.filter(Boolean)
 			.join(' ') || undefined
@@ -121,7 +127,7 @@ export const useTextInput = (props: UseTextInputProps): UseTextInputReturn => {
 	const getRootProps = () =>
 		normalizeProps.element({
 			...parts.root.attrs,
-			id: getRootId({ id, ids }),
+			id: dom.getRootId(scope),
 			'data-disabled': dataAttr(disabled),
 			'data-invalid': dataAttr(invalid),
 			'data-readonly': dataAttr(readOnly)
@@ -130,8 +136,8 @@ export const useTextInput = (props: UseTextInputProps): UseTextInputReturn => {
 	const getLabelProps = () =>
 		normalizeProps.label({
 			...parts.label.attrs,
-			id: getLabelId({ id, ids }),
-			htmlFor: getInputId({ id, ids }),
+			id: dom.getLabelId(scope),
+			htmlFor: dom.getInputId(scope),
 			'data-disabled': dataAttr(disabled),
 			'data-invalid': dataAttr(invalid),
 			'data-readonly': dataAttr(readOnly),
@@ -141,41 +147,39 @@ export const useTextInput = (props: UseTextInputProps): UseTextInputReturn => {
 	const getInputProps = () =>
 		normalizeProps.input({
 			...parts.input.attrs,
-			id: getInputId({ id, ids }),
+			id: dom.getInputId(scope),
 			autoComplete,
 			disabled,
 			name,
 			readOnly,
 			required,
-			'data-disabled': dataAttr(disabled),
+			'aria-describedby': describedBy,
 			'aria-invalid': ariaAttr(invalid),
+			'data-disabled': dataAttr(disabled),
 			'data-invalid': dataAttr(invalid),
 			'data-readonly': dataAttr(readOnly),
-			'data-required': dataAttr(required),
-			'aria-describedby': describedBy
+			'data-required': dataAttr(required)
 		})
 
 	const getSupportingTextProps = () =>
 		normalizeProps.element({
 			...parts.supportingText.attrs,
-			id: getSupportingTextId({ id, ids })
+			id: dom.getSupportingTextId(scope)
 		})
 
 	const getErrorTextProps = () =>
 		normalizeProps.element({
 			...parts.errorText.attrs,
-			id: getErrorTextId({ id, ids })
+			id: dom.getErrorTextId(scope)
 		})
 
 	return {
-		api: {
-			invalid,
-			getRootProps,
-			getLabelProps,
-			getInputProps,
-			getSupportingTextProps,
-			getErrorTextProps
-		},
+		invalid,
+		getRootProps,
+		getLabelProps,
+		getInputProps,
+		getSupportingTextProps,
+		getErrorTextProps,
 		register
 	}
 }

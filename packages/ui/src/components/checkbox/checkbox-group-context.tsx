@@ -4,17 +4,18 @@ import type { UseCheckboxGroupReturn } from './use-checkbox-group'
 export type CheckboxGroupContextProps = UseCheckboxGroupReturn | null
 export const CheckboxGroupContext =
 	createContext<CheckboxGroupContextProps>(null)
+CheckboxGroupContext.displayName = 'CheckboxGroupContext'
 
-type CheckboxGroupProviderProps = UseCheckboxGroupReturn & {
+type CheckboxGroupProviderProps = {
 	children: ReactNode
+	value: UseCheckboxGroupReturn
 }
 export function CheckboxGroupProvider({
-	api,
-	register,
-	children
+	children,
+	value
 }: CheckboxGroupProviderProps) {
 	return (
-		<CheckboxGroupContext.Provider value={{ api, register }}>
+		<CheckboxGroupContext.Provider value={value}>
 			{children}
 		</CheckboxGroupContext.Provider>
 	)

@@ -14,7 +14,7 @@ type RadioGroupStoryProps = ComponentProps<typeof RadioGroup.Root> & {}
  * form integration, and supporting or error descriptions.
  */
 const meta = {
-	title: 'Components/RadioGroup',
+	title: 'Components/Form/RadioGroup',
 	component: RadioGroup.Root,
 	parameters: {
 		// Optional parameter to center the component in the Canvas. More info: https://storybook.js.org/docs/configure/story-layout
@@ -732,7 +732,7 @@ export const RootProvider: Story = {
 					maxWidth: '72'
 				})}
 			>
-				<RadioGroup.RootProvider {...radioGroup}>
+				<RadioGroup.RootProvider value={radioGroup}>
 					<RadioGroup.Label>Label</RadioGroup.Label>
 
 					{fieldOptions.map(f => (

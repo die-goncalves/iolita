@@ -5,10 +5,11 @@ import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { Menu, type UseMenuProps, useMenu } from '.'
 import * as stories from './menu.stories'
+import { useMenuContext } from './menu-context'
+import { useMenuItemGroupContext } from './menu-item-group-context'
+import { useMenuOptionItemContext } from './menu-option-item-context'
+import { useMenuStyleContext } from './menu-style-context'
 import type { UseMenuReturn } from './use-menu'
-import { useMenuContext } from './use-menu-context'
-import { useItemGroupContext } from './use-menu-item-group-context'
-import { useMenuOptionItemContext } from './use-menu-option-item-context'
 
 const { Overview } = composeStories(stories)
 
@@ -191,12 +192,12 @@ describe('menu', () => {
 				}
 
 				return (
-					<Menu.RootProvider {...parentMenu}>
+					<Menu.RootProvider value={parentMenu}>
 						<Menu.Trigger>Parent</Menu.Trigger>
 						<Menu.Positioner>
 							<Menu.Content>
 								<Menu.Surface>
-									<Menu.RootProvider {...childMenu}>
+									<Menu.RootProvider value={childMenu}>
 										<Menu.TriggerItem>Child</Menu.TriggerItem>
 										<Menu.Positioner>
 											<Menu.Content>
@@ -227,26 +228,23 @@ describe('menu', () => {
 	})
 
 	describe('context guards', () => {
-		it('throws error when useMenuContext is used outside a MenuProvider', async () => {
+		it.each([
+			['useMenuContext', useMenuContext, '<Menu.Root />'],
+			['useMenuStyleContext', useMenuStyleContext, '<Menu.Root />'],
+			[
+				'useMenuItemGroupContext',
+				useMenuItemGroupContext,
+				'<Menu.ItemGroup />'
+			],
+			[
+				'useMenuOptionItemContext',
+				useMenuOptionItemContext,
+				'<Menu.OptionItem />'
+			]
+		])('throws error when %s is used outside its provider', async (name, hook, owner) => {
 			await expect(async () => {
-				await renderHook(() => useMenuContext())
-			}).rejects.toThrow('useMenuContext must be used within a MenuProvider')
-		})
-
-		it('throws error when useItemGroupContext is used outside Menu.ItemGroup', async () => {
-			await expect(async () => {
-				await renderHook(() => useItemGroupContext())
-			}).rejects.toThrow(
-				'useItemGroupContext must be used within ItemGroupContext.Provider'
-			)
-		})
-
-		it('throws error when useMenuOptionItemContext is used outside Menu.OptionItem', async () => {
-			await expect(async () => {
-				await renderHook(() => useMenuOptionItemContext())
-			}).rejects.toThrow(
-				'useMenuOptionItemContext must be used within a MenuOptionItemProvider'
-			)
+				await renderHook(() => hook())
+			}).rejects.toThrow(`${name} must be used within ${owner}`)
 		})
 	})
 
@@ -303,11 +301,9 @@ describe('menu', () => {
 			await vi.waitFor(() => {
 				expect(contextValue).toBeDefined()
 			})
-			expect(contextValue?.api).toMatchObject({
-				open: true
-			})
-			expect(contextValue?.api).toHaveProperty('getTriggerProps')
-			expect(contextValue?.api).toHaveProperty('getContentProps')
+			expect(contextValue).toMatchObject({ open: true })
+			expect(contextValue).toHaveProperty('getTriggerProps')
+			expect(contextValue).toHaveProperty('getContentProps')
 		})
 	})
 
@@ -319,7 +315,7 @@ describe('menu', () => {
 			>(init => useMenu(init ? { ...init } : {}), { initialProps })
 
 			const gate = () => (
-				<Menu.RootProvider {...result.current}>
+				<Menu.RootProvider value={result.current}>
 					<Menu.Trigger>Trigger</Menu.Trigger>
 					<Menu.Positioner>
 						<Menu.Content>

@@ -1,42 +1,59 @@
-import { connect, type Machine, machine } from '@zag-js/presence'
+import {
+	type Api,
+	props as baseProps,
+	connect,
+	type Machine,
+	machine,
+	type Props
+} from '@zag-js/presence'
 import { normalizeProps, useMachine } from '@zag-js/react'
 import type { UserProps } from '../../types/infer-types'
-import type {
-	PresenceContextProps,
-	PresenceProps
-} from './use-presence-context'
 
 export type PresenceUserProps = UserProps<Machine>
 
-export type UsePresenceProps = PresenceUserProps & {
+type PresenceApi = Api & {
+	getPresenceProps: (props?: { activity?: boolean | undefined }) => {
+		'data-state'?: 'open' | 'closed' | undefined
+		hidden?: boolean | undefined
+	}
+	shouldUnmount: boolean
 	unmountOnExit?: boolean | undefined
 }
+
+export type UsePresenceReturn = PresenceApi
+
+export type UsePresenceProps = Props & {
+	unmountOnExit?: boolean | undefined
+}
+
+export const propKeys: (keyof UsePresenceProps)[] = [
+	...baseProps,
+	'unmountOnExit'
+]
+
 export const usePresence = ({
 	unmountOnExit,
 	...props
-}: UsePresenceProps): PresenceContextProps => {
-	const userProps: PresenceUserProps = { ...props }
+}: UsePresenceProps): UsePresenceReturn => {
+	const { present, ...machineProps } = props
 
-	const service = useMachine(machine, userProps)
+	const service = useMachine(machine, { present, ...machineProps })
 
 	const api = connect(service, normalizeProps)
 
-	const getPresenceProps = (
-		props: PresenceProps = {}
-	): {
-		'data-state'?: 'open' | 'closed' | undefined
-		hidden?: boolean | undefined
-	} => ({
-		'data-state': api.skip ? undefined : userProps.present ? 'open' : 'closed',
-		hidden: props.activity ? false : !api.present
+	const getPresenceProps: PresenceApi['getPresenceProps'] = ({
+		activity
+	} = {}) => ({
+		'data-state': api.skip ? undefined : present ? 'open' : 'closed',
+		hidden: activity ? false : !api.present
 	})
 
 	const shouldUnmount = !api.present && Boolean(unmountOnExit)
 
 	return {
-		unmountOnExit,
+		...api,
 		getPresenceProps,
 		shouldUnmount,
-		...api
+		unmountOnExit
 	}
 }

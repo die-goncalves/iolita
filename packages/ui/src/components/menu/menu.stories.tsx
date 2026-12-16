@@ -1692,7 +1692,7 @@ export const RootProvider: Story = {
 		const menuApi = useMenu(args)
 
 		return (
-			<Menu.RootProvider {...menuApi}>
+			<Menu.RootProvider value={menuApi}>
 				<Menu.Trigger asChild>
 					<Button variant="ghost">Menu</Button>
 				</Menu.Trigger>

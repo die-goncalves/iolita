@@ -14,7 +14,7 @@ type TextInputStoryProps = ComponentProps<typeof TextInput.Root> & {}
  * association, and supporting or error descriptions.
  */
 const meta = {
-	title: 'Components/TextInput',
+	title: 'Components/Form/TextInput',
 	component: TextInput.Root,
 	parameters: {
 		// Optional parameter to center the component in the Canvas. More info: https://storybook.js.org/docs/configure/story-layout
@@ -207,7 +207,7 @@ export const WithSupportingText: Story = {
 
 					<TextInput.Input data-testid="input" />
 
-					<TextInput.SupportingText data-testid="supporting-text" asChild>
+					<TextInput.SupportingText data-testid="supporting-text">
 						<ul
 							className={css({
 								listStyleType: 'disc',
@@ -321,7 +321,7 @@ export const WithSupportingTextAndError: Story = {
 
 					<TextInput.Input data-testid="input" />
 
-					<TextInput.SupportingText data-testid="supporting-text" asChild>
+					<TextInput.SupportingText data-testid="supporting-text">
 						<ul
 							className={css({
 								listStyleType: 'disc',
@@ -540,7 +540,7 @@ export const CustomIds: Story = {
 
 					<TextInput.Input data-testid="input" />
 
-					<TextInput.SupportingText data-testid="supporting-text" asChild>
+					<TextInput.SupportingText data-testid="supporting-text">
 						<ul
 							className={css({
 								listStyleType: 'disc',
@@ -662,7 +662,7 @@ export const WithForm: Story = {
 							data-testid="input"
 						/>
 
-						<TextInput.SupportingText asChild>
+						<TextInput.SupportingText>
 							<ul
 								className={css({
 									listStyleType: 'disc',
@@ -757,7 +757,7 @@ export const RootProvider: Story = {
 					maxWidth: '72'
 				})}
 			>
-				<TextInput.RootProvider {...textInput}>
+				<TextInput.RootProvider value={textInput}>
 					<TextInput.Label data-testid="label">Label</TextInput.Label>
 
 					<TextInput.Input data-testid="input" />

@@ -1146,7 +1146,7 @@ export const RootProvider: Story = {
 		})
 
 		return (
-			<Popover.RootProvider {...popoverApi}>
+			<Popover.RootProvider value={popoverApi}>
 				<Popover.Trigger asChild>
 					<Button variant="ghost">Popover</Button>
 				</Popover.Trigger>
