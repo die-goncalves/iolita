@@ -466,8 +466,8 @@ export const SupportingText = forwardRef<HTMLDivElement, SupportingTextProps>(
 )
 SupportingText.displayName = 'Select.SupportingText'
 
-type ErrorTextProps = ComponentPropsWithoutRef<'span'>
-export const ErrorText = forwardRef<HTMLSpanElement, ErrorTextProps>(
+type ErrorTextProps = ComponentPropsWithoutRef<'p'>
+export const ErrorText = forwardRef<HTMLParagraphElement, ErrorTextProps>(
 	(props, forwardedRef) => {
 		const { getErrorTextProps, invalid, register } = useSelectContext()
 		const { className, ...mergedProps } = mergeProps(getErrorTextProps(), props)
@@ -480,7 +480,7 @@ export const ErrorText = forwardRef<HTMLSpanElement, ErrorTextProps>(
 		}, [invalid, register])
 
 		return invalid ? (
-			<span
+			<p
 				role="alert"
 				{...mergedProps}
 				className={mergedClassName}

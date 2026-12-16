@@ -104,7 +104,7 @@ const machine = createMachine({
 						contentEl.querySelectorAll<HTMLElement>('[data-part=item-group]')
 					)
 					const containers = groups.length > 0 ? groups : [contentEl]
-					console.log(groups, containers)
+
 					const SELECTED =
 						'[data-part=item][data-state=checked], [data-part=item][aria-selected=true]'
 					for (const container of containers) {
