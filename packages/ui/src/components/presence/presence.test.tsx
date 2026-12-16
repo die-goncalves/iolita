@@ -2,8 +2,11 @@ import { createRef, useEffect, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { Presence } from '.'
-import { type UsePresenceProps, usePresence } from './use-presence'
-import type { PresenceContextProps } from './use-presence-context'
+import {
+	type UsePresenceProps,
+	type UsePresenceReturn,
+	usePresence
+} from './use-presence'
 
 describe('presence', () => {
 	afterEach(async () => {
@@ -16,10 +19,10 @@ describe('presence', () => {
 		const setup = async (initialProps: UsePresenceProps) => {
 			const { rerender, result } = await renderHook<
 				UsePresenceProps,
-				PresenceContextProps
+				UsePresenceReturn
 			>(init => usePresence({ ...init }), { initialProps })
 			const gate = () => (
-				<Presence.RootProvider {...result.current}>
+				<Presence.RootProvider value={result.current}>
 					<Presence.Gate data-testid="gate-el">content</Presence.Gate>
 				</Presence.RootProvider>
 			)
@@ -38,7 +41,7 @@ describe('presence', () => {
 		it('provides presence context without owning its own machine', async () => {
 			const { result } = await renderHook(() => usePresence({}))
 			const screen = await render(
-				<Presence.RootProvider {...result.current}>
+				<Presence.RootProvider value={result.current}>
 					<Presence.Gate data-testid="gate-el">content</Presence.Gate>
 				</Presence.RootProvider>
 			)
@@ -182,33 +185,33 @@ describe('presence', () => {
 
 	describe('use presence', () => {
 		it('sets shouldUnmount to true only when present is false and unmountOnExit is true', async () => {
-			const { result } = await renderHook<
-				UsePresenceProps,
-				PresenceContextProps
-			>(initialProps => usePresence({ ...initialProps }), {
-				initialProps: { unmountOnExit: true, present: false }
-			})
+			const { result } = await renderHook<UsePresenceProps, UsePresenceReturn>(
+				initialProps => usePresence({ ...initialProps }),
+				{
+					initialProps: { unmountOnExit: true, present: false }
+				}
+			)
 
 			expect(result.current.shouldUnmount).toBe(true)
 		})
 
 		it('sets shouldUnmount to false when unmountOnExit is false, regardless of present', async () => {
-			const { result } = await renderHook<
-				UsePresenceProps,
-				PresenceContextProps
-			>(initialProps => usePresence({ ...initialProps }), {
-				initialProps: { unmountOnExit: false, present: false }
-			})
+			const { result } = await renderHook<UsePresenceProps, UsePresenceReturn>(
+				initialProps => usePresence({ ...initialProps }),
+				{
+					initialProps: { unmountOnExit: false, present: false }
+				}
+			)
 			expect(result.current.shouldUnmount).toBe(false)
 		})
 
 		it('getPresenceProps sets hidden to false whenever activity is true', async () => {
-			const { result } = await renderHook<
-				UsePresenceProps,
-				PresenceContextProps
-			>(initialProps => usePresence({ ...initialProps }), {
-				initialProps: { present: false }
-			})
+			const { result } = await renderHook<UsePresenceProps, UsePresenceReturn>(
+				initialProps => usePresence({ ...initialProps }),
+				{
+					initialProps: { present: false }
+				}
+			)
 
 			expect(result.current.getPresenceProps({ activity: true }).hidden).toBe(
 				false
@@ -216,12 +219,12 @@ describe('presence', () => {
 		})
 
 		it('getPresenceProps sets hidden to the inverse of present whenever activity is false', async () => {
-			const { result } = await renderHook<
-				UsePresenceProps,
-				PresenceContextProps
-			>(initialProps => usePresence({ ...initialProps }), {
-				initialProps: { present: false }
-			})
+			const { result } = await renderHook<UsePresenceProps, UsePresenceReturn>(
+				initialProps => usePresence({ ...initialProps }),
+				{
+					initialProps: { present: false }
+				}
+			)
 
 			expect(result.current.getPresenceProps({ activity: false }).hidden).toBe(
 				true
@@ -253,7 +256,7 @@ describe('presence', () => {
 		}) {
 			const presence = usePresence(props)
 			return (
-				<Presence.RootProvider {...presence}>
+				<Presence.RootProvider value={presence}>
 					<Presence.Gate activity={activity} data-testid="gate-el">
 						<EffectChild />
 					</Presence.Gate>
