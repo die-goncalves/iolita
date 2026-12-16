@@ -5,8 +5,9 @@ import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { Popover } from '.'
 import * as stories from './popover.stories'
+import { usePopoverContext } from './popover-context'
+import { usePopoverStyleContext } from './popover-style-context'
 import { usePopover } from './use-popover'
-import { usePopoverContext } from './use-popover-context'
 
 const { Overview, SharedContent } = composeStories(stories)
 
@@ -245,14 +246,17 @@ describe('popover', () => {
 		})
 	})
 
-	describe('use-popover-context', () => {
-		it('returns an empty object when used outside a Popover.Provider', async () => {
-			const { result } = await renderHook(() => usePopoverContext())
-
-			expect(result.current).toEqual({})
+	describe('context guards', () => {
+		it.each([
+			['usePopoverContext', usePopoverContext, '<Popover.Root />'],
+			['usePopoverStyleContext', usePopoverStyleContext, '<Popover.Root />']
+		])('throws error when %s is used outside its provider', async (name, hook, owner) => {
+			await expect(async () => {
+				await renderHook(() => hook())
+			}).rejects.toThrow(`${name} must be used within ${owner}`)
 		})
 
-		it('returns the popover api when used inside a Popover.Provider', async () => {
+		it('provides the api when usePopoverContext is used inside Popover.Root', async () => {
 			let contextValue: ReturnType<typeof usePopoverContext> | undefined
 
 			const Consumer = () => {
@@ -287,7 +291,7 @@ describe('popover', () => {
 			const { result } = await renderHook(() => usePopover({ open: true }))
 
 			const screen = await render(
-				<Popover.RootProvider {...result.current}>
+				<Popover.RootProvider value={result.current}>
 					<Popover.Trigger>Trigger</Popover.Trigger>
 					<Popover.Positioner>
 						<Popover.Content>Content</Popover.Content>
@@ -304,7 +308,7 @@ describe('popover', () => {
 			const { result } = await renderHook(() => usePopover({ onOpenChange }))
 
 			const screen = await render(
-				<Popover.RootProvider {...result.current}>
+				<Popover.RootProvider value={result.current}>
 					<Popover.Trigger>Trigger</Popover.Trigger>
 					<Popover.Positioner>
 						<Popover.Content>Content</Popover.Content>
@@ -321,7 +325,7 @@ describe('popover', () => {
 			})
 
 			await screen.rerender(
-				<Popover.RootProvider {...result.current}>
+				<Popover.RootProvider value={result.current}>
 					<Popover.Trigger>Trigger</Popover.Trigger>
 					<Popover.Positioner>
 						<Popover.Content>Content</Popover.Content>
