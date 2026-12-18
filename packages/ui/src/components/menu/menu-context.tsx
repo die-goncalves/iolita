@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UseMenuReturn } from './use-menu'
+import type { UseMenuReturn } from './menu.types'
 
 export type MenuContextProps = UseMenuReturn['api'] | null
 export const MenuContext = createContext<MenuContextProps>(null)

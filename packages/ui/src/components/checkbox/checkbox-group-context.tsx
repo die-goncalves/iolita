@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UseCheckboxGroupReturn } from './use-checkbox-group'
+import type { UseCheckboxGroupReturn } from './checkbox.types'
 
 export type CheckboxGroupContextProps = UseCheckboxGroupReturn | null
 export const CheckboxGroupContext =

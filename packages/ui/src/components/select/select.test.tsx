@@ -2,16 +2,13 @@ import { createRef, type ReactNode, StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { collection, Select } from '.'
+import type { UseSelectProps, UseSelectReturn } from './select.types'
 import { useSelectContext } from './select-context'
 import { useSelectItemContext } from './select-item-context'
 import { useSelectItemGroupContext } from './select-item-group-context'
 import { useSelectItemStateContext } from './select-item-state-context'
 import { useSelectStyleContext } from './select-style-context'
-import {
-	type UseSelectProps,
-	type UseSelectReturn,
-	useSelect
-} from './use-select'
+import { useSelect } from './use-select'
 
 type Option = { label: string; value: string; disabled?: boolean }
 

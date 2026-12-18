@@ -1,7 +1,13 @@
-/*
- * https://cubic-bezier.com/
- * https://easings.net/
- * M3 - Expressive: https://m3.material.io/styles/motion/overview/specs
+/**
+ * Adapted from postcss-easings (https://github.com/postcss/postcss-easings)
+ * Source: https://github.com/postcss/postcss-easings/blob/e2debbeb8853c91d62e686da855ff34b530a1063/index.js
+ * Copyright 2015 Andrey Sitnik <andrey@sitnik.ru>. MIT License: see THIRD-PARTY-NOTICES
+ * Changes: renamed and converted to Panda CSS tokens
+ *
+ * Adapted from Material Design 3 (https://m3.material.io)
+ * Source: https://m3.material.io/styles/motion/overview/specs#e3e4f10b-6314-47b7-9051-988066081fa0 (accessed July 17, 2026 at 4:06 PM)
+ * Copyright Google LLC. CC BY 4.0: see THIRD-PARTY-NOTICES
+ * Changes: renamed and converted to Panda CSS tokens
  */
 
 import { defineTokens } from '@pandacss/dev'

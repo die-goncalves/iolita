@@ -1,81 +1,11 @@
-import { createAnatomy } from '@zag-js/anatomy'
-import { createScope, type Scope } from '@zag-js/core'
+import { createScope } from '@zag-js/core'
 import { ariaAttr, dataAttr } from '@zag-js/dom-query'
-import { normalizeProps, type PropTypes } from '@zag-js/react'
-import { createSplitProps } from '@zag-js/utils'
-import {
-	type EffectCallback,
-	type HTMLInputAutoCompleteAttribute,
-	useId,
-	useMemo,
-	useState
-} from 'react'
+import { normalizeProps } from '@zag-js/react'
+import { useId, useMemo, useState } from 'react'
+import { parts } from './text-input.anatomy'
+import * as dom from './text-input.dom'
+import type { UseTextInputProps, UseTextInputReturn } from './text-input.types'
 
-const parts = createAnatomy('text-input')
-	.parts('errorText', 'input', 'label', 'root', 'supportingText')
-	.build()
-
-export type Parts = keyof typeof parts
-
-type ElementIds = {
-	root?: string | undefined
-	label?: string | undefined
-	input?: string | undefined
-	supportingText?: string | undefined
-	errorText?: string | undefined
-}
-
-const dom = {
-	getErrorTextId: (ctx: Scope) =>
-		ctx.ids?.errorText ?? `text-input:${ctx.id}:error-text`,
-	getInputId: (ctx: Scope) => ctx.ids?.input ?? `text-input:${ctx.id}:input`,
-	getLabelId: (ctx: Scope) => ctx.ids?.label ?? `text-input:${ctx.id}:label`,
-	getRootId: (ctx: Scope) => ctx.ids?.root ?? `text-input:${ctx.id}:root`,
-	getSupportingTextId: (ctx: Scope) =>
-		ctx.ids?.supportingText ?? `text-input:${ctx.id}:supporting-text`
-}
-
-export type TextInputUserProps = {
-	autoComplete?: HTMLInputAutoCompleteAttribute | undefined
-	disabled?: boolean | undefined
-	getRootNode?: (() => ShadowRoot | Document | Node) | undefined
-	id?: string | undefined
-	ids?: ElementIds | undefined
-	invalid?: boolean | undefined
-	name?: string | undefined
-	readOnly?: boolean | undefined
-	required?: boolean | undefined
-}
-
-export const splitTextInputProps = createSplitProps<TextInputUserProps>([
-	'autoComplete',
-	'disabled',
-	'id',
-	'ids',
-	'invalid',
-	'name',
-	'readOnly',
-	'required'
-])
-
-type TextInputApi<T extends PropTypes = PropTypes> = {
-	getErrorTextProps: () => T['p']
-	getInputProps: () => T['input']
-	getLabelProps: () => T['label']
-	getRootProps: () => T['element']
-	getSupportingTextProps: () => T['div']
-	invalid: boolean
-}
-
-export type UseTextInputReturn<T extends PropTypes = PropTypes> =
-	TextInputApi<T> & {
-		register: {
-			errorText: EffectCallback
-			supportingText: EffectCallback
-		}
-	}
-
-export type UseTextInputProps = TextInputUserProps
 export const useTextInput = (props: UseTextInputProps): UseTextInputReturn => {
 	const generatedId = useId()
 

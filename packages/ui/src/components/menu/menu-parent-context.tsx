@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
-import type { UseMenuReturn } from './use-menu'
+import type { UseMenuReturn } from './menu.types'
 
 type Optional<T> = {
 	[K in keyof T]?: T[K] | undefined

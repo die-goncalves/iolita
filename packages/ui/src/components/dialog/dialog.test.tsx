@@ -5,10 +5,10 @@ import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { Dialog, type UseDialogProps, useDialog } from '.'
 import * as stories from './dialog.stories'
+import type { DialogApi } from './dialog.types'
 import { useDialogContext } from './dialog-context'
 import { useDialogStyleContext } from './dialog-style-context'
 import { useDialogVariantContext } from './dialog-variant-context'
-import type { DialogApi } from './use-dialog'
 
 const { Overview, SharedContent } = composeStories(stories)
 

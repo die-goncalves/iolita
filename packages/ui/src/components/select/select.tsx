@@ -13,7 +13,14 @@ import {
 	useId,
 	useLayoutEffect
 } from 'react'
+import { propKeys } from './select.props'
+import type { UseSelectProps, UseSelectReturn } from './select.types'
 import { SelectProvider, useSelectContext } from './select-context'
+import {
+	ClearTriggerIcon,
+	IndicatorIcon,
+	ItemIndicatorIcon
+} from './select-icon'
 import { SelectItemContext, useSelectItemContext } from './select-item-context'
 import {
 	SelectItemGroupContext,
@@ -24,12 +31,7 @@ import {
 	SelectStyleProvider,
 	useSelectStyleContext
 } from './select-style-context'
-import {
-	propKeys,
-	type UseSelectProps,
-	type UseSelectReturn,
-	useSelect
-} from './use-select'
+import { useSelect } from './use-select'
 
 type RootInnerProps = ComponentPropsWithoutRef<'div'>
 const RootInner = forwardRef<HTMLDivElement, RootInnerProps>(
@@ -193,15 +195,7 @@ export const ClearTrigger = forwardRef<HTMLButtonElement, ClearTriggerProps>(
 
 		return (
 			<button {...mergedProps} className={mergedClassName} ref={forwardedRef}>
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					viewBox="0 0 48 48"
-					preserveAspectRatio="xMidYMid meet"
-					aria-hidden="true"
-					fill="currentColor"
-				>
-					<path d="M12.45,37.65l-2.1-2.1L21.9,24L10.35,12.45l2.1-2.1L24,21.9L35.55,10.35l2.1,2.1L26.1,24L37.65,35.55l-2.1,2.1L24,26.1L12.45,37.65Z" />
-				</svg>
+				<ClearTriggerIcon />
 			</button>
 		)
 	}
@@ -218,15 +212,7 @@ export const Indicator = forwardRef<HTMLDivElement, IndicatorProps>(
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef}>
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					viewBox="0 0 48 48"
-					preserveAspectRatio="xMidYMid meet"
-					aria-hidden="true"
-					fill="currentColor"
-				>
-					<path d="M24,30.8l-12-12l2.15-2.15L24,26.5l9.85-9.85L36,18.8l-12,12Z" />
-				</svg>
+				<IndicatorIcon />
 			</div>
 		)
 	}
@@ -431,15 +417,7 @@ export const ItemIndicator = forwardRef<HTMLDivElement, ItemIndicatorProps>(
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef}>
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					viewBox="0 0 48 48"
-					preserveAspectRatio="xMidYMid meet"
-					aria-hidden="true"
-					fill="currentColor"
-				>
-					<path d="M18.9,35.7L7.7,24.5l2.15-2.15L18.9,31.4L38.1,12.2l2.15,2.15L18.9,35.7Z" />
-				</svg>
+				<ItemIndicatorIcon />
 			</div>
 		)
 	}

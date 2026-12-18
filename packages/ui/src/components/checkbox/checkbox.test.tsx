@@ -3,18 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { Checkbox } from '.'
+import type { UseCheckboxProps, UseCheckboxReturn } from './checkbox.types'
 import { useCheckboxContext } from './checkbox-context'
 import { useCheckboxGroupContext } from './checkbox-group-context'
 import { useCheckboxStyleContext } from './checkbox-style-context'
-import {
-	type CheckboxUserProps,
-	type UseCheckboxProps,
-	type UseCheckboxReturn,
-	useCheckbox
-} from './use-checkbox'
+import { useCheckbox } from './use-checkbox'
 import { useCheckboxGroup } from './use-checkbox-group'
 
-function Item({ label, ...props }: { label: string } & CheckboxUserProps) {
+function Item({ label, ...props }: { label: string } & UseCheckboxProps) {
 	return (
 		<Checkbox.Root {...props}>
 			<Checkbox.HiddenInput />
@@ -406,7 +402,7 @@ describe('checkbox', () => {
 		])('throws error when %s is used outside Checkbox.Group', async (name, element) => {
 			vi.spyOn(console, 'error').mockImplementation(() => {})
 			await expect(render(element)).rejects.toThrow(
-				`Checkbox.${name} must be used within Checkbox.Group`
+				`Checkbox.${name} must be used within <Checkbox.Group />`
 			)
 		})
 	})

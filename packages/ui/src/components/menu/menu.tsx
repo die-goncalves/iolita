@@ -12,6 +12,8 @@ import {
 } from 'react'
 import { Slot } from '../../utils/slot'
 import { useEffectOnce } from '../../utils/use-effect-once'
+import { propKeys } from './menu.props'
+import type { UseMenuProps, UseMenuReturn } from './menu.types'
 import { MenuProvider, useMenuContext } from './menu-context'
 import {
 	MenuItemGroupContext,
@@ -27,12 +29,7 @@ import {
 	MenuTriggerItemProvider,
 	useMenuTriggerItemContext
 } from './menu-trigger-item-context'
-import {
-	propKeys,
-	type UseMenuProps,
-	type UseMenuReturn,
-	useMenu
-} from './use-menu'
+import { useMenu } from './use-menu'
 
 type RootProviderProps = MenuVariantProps & {
 	children?: ReactNode | (({ open }: { open: boolean }) => ReactNode)

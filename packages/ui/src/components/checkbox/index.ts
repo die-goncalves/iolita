@@ -1,6 +1,9 @@
 export * as Checkbox from './checkbox'
-export { type UseCheckboxProps, useCheckbox } from './use-checkbox'
-export {
-	type UseCheckboxGroupProps,
-	useCheckboxGroup
-} from './use-checkbox-group'
+export type {
+	UseCheckboxGroupProps,
+	UseCheckboxGroupReturn,
+	UseCheckboxProps,
+	UseCheckboxReturn
+} from './checkbox.types'
+export { useCheckbox } from './use-checkbox'
+export { useCheckboxGroup } from './use-checkbox-group'

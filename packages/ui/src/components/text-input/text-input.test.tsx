@@ -3,13 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { TextInput } from '.'
+import type { UseTextInputProps, UseTextInputReturn } from './text-input.types'
 import { useTextInputContext } from './text-input-context'
 import { useTextInputStyleContext } from './text-input-style-context'
-import {
-	type UseTextInputProps,
-	type UseTextInputReturn,
-	useTextInput
-} from './use-text-input'
+import { useTextInput } from './use-text-input'
 
 describe('text-input', () => {
 	afterEach(async () => {

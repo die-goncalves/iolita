@@ -1,2 +1,3 @@
 export * as Menu from './menu'
-export { type UseMenuProps, useMenu } from './use-menu'
+export type { UseMenuProps, UseMenuReturn } from './menu.types'
+export { useMenu } from './use-menu'

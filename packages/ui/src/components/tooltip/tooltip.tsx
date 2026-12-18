@@ -12,17 +12,14 @@ import {
 	type ReactNode
 } from 'react'
 import { Slot } from '../../utils/slot'
+import { propKeys } from './tooltip.props'
+import type { UseTooltipProps, UseTooltipReturn } from './tooltip.types'
 import { TooltipProvider, useTooltipContext } from './tooltip-context'
 import {
 	TooltipStyleProvider,
 	useTooltipStyleContext
 } from './tooltip-style-context'
-import {
-	propKeys,
-	type UseTooltipProps,
-	type UseTooltipReturn,
-	useTooltip
-} from './use-tooltip'
+import { useTooltip } from './use-tooltip'
 
 type RootProviderProps = TooltipVariantProps & {
 	children: ReactNode

@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UseRadioGroupReturn } from './use-radio-group'
+import type { UseRadioGroupReturn } from './radio-group.types'
 
 export type RadioGroupContextProps = UseRadioGroupReturn | null
 export const RadioGroupContext = createContext<RadioGroupContextProps>(null)

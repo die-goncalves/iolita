@@ -1,128 +1,41 @@
-import { anatomy, type Props } from '@zag-js/checkbox'
+import { createScope } from '@zag-js/core'
 import { dataAttr } from '@zag-js/dom-query'
-import { mergeProps, normalizeProps } from '@zag-js/react'
-import { createSplitProps } from '@zag-js/utils'
-import {
-	type EffectCallback,
-	useCallback,
-	useId,
-	useMemo,
-	useState
-} from 'react'
+import { normalizeProps } from '@zag-js/react'
+import { useCallback, useId, useMemo, useState } from 'react'
+import { parts } from './checkbox.anatomy'
+import * as dom from './checkbox.dom'
+import type {
+	ItemProps,
+	UseCheckboxGroupProps,
+	UseCheckboxGroupReturn
+} from './checkbox.types'
 
-type ElementIds = {
-	group?: string | undefined
-	groupLabel?: string | undefined
-	groupSupportingText?: string | undefined
-	groupErrorText?: string | undefined
-}
-
-type CheckboxGroupProps = {
-	id: string
-	ids?: ElementIds | undefined
-	value?: string[] | undefined
-	defaultValue?: string[] | undefined
-	name?: string | undefined
-	form?: string | undefined
-	disabled?: boolean | undefined
-	invalid?: boolean | undefined
-	required?: boolean | undefined
-	readOnly?: boolean | undefined
-	onValueChange?: ((value: string[]) => void) | undefined
-}
-
-export const splitCheckboxGroupProps = createSplitProps<
-	Partial<CheckboxGroupProps>
->([
-	'id',
-	'ids',
-	'value',
-	'defaultValue',
-	'name',
-	'disabled',
-	'invalid',
-	'required',
-	'readOnly',
-	'onValueChange'
-])
-
-type Scope = {
-	id?: string | undefined
-	ids?: ElementIds | undefined
-}
-
-export type ItemProps = {
-	value?: string | undefined
-	disabled?: boolean | undefined
-	invalid?: boolean | undefined
-}
-
-const parts = anatomy
-	.extendWith('group', 'groupLabel', 'groupSupportingText', 'groupErrorText')
-	.build()
-
-const dom = {
-	getGroupId: (ctx: Scope) => ctx.ids?.group ?? `checkbox:${ctx.id}:group`,
-	getGroupLabelId: (ctx: Scope) =>
-		ctx.ids?.groupLabel ?? `checkbox:${ctx.id}:group-label`,
-	getGroupSupportingTextId: (ctx: Scope) =>
-		ctx.ids?.groupSupportingText ??
-		`checkbox-group:${ctx.id}:group-supporting-text`,
-	getGroupErrorTextId: (ctx: Scope) =>
-		ctx.ids?.groupErrorText ?? `checkbox-group:${ctx.id}:group-error-text`
-}
-
-export type GetItemPropsReturn = Pick<
-	Props,
-	'checked' | 'disabled' | 'invalid' | 'name' | 'onCheckedChange' | 'readOnly'
->
-
-export type UseCheckboxGroupReturn = {
-	hasGroupLabel: boolean
-	groupDescribedBy: string | undefined
-	disabled?: boolean | undefined
-	invalid?: boolean | undefined
-	required?: boolean | undefined
-	getGroupProps: () => Omit<React.HTMLAttributes<HTMLElement>, 'ref'>
-	getGroupLabelProps: () => Omit<React.HTMLAttributes<HTMLElement>, 'ref'>
-	getGroupSupportingTextProps: () => Omit<
-		React.HTMLAttributes<HTMLElement>,
-		'ref'
-	>
-	getGroupErrorTextProps: () => Omit<React.HTMLAttributes<HTMLElement>, 'ref'>
-	getItemProps: (props: ItemProps) => GetItemPropsReturn
-	register: {
-		groupLabel: EffectCallback
-		groupSupportingText: EffectCallback
-		groupErrorText: EffectCallback
-	}
-}
-
-export type CheckboxGroupUserProps = Partial<CheckboxGroupProps>
-
-export type UseCheckboxGroupProps = CheckboxGroupUserProps & {}
 export function useCheckboxGroup(
 	props: UseCheckboxGroupProps
 ): UseCheckboxGroupReturn {
 	const generatedId = useId()
 
-	const defaultProps: UseCheckboxGroupProps = {
-		id: generatedId
-	}
-
-	const userProps = mergeProps(defaultProps, props)
 	const {
-		id,
-		name,
-		disabled,
-		required,
-		readOnly,
-		invalid,
-		ids,
-		value,
 		defaultValue,
-		onValueChange
-	} = userProps
+		disabled,
+		getRootNode,
+		id = generatedId,
+		ids,
+		invalid = false,
+		name,
+		onValueChange,
+		readOnly,
+		required,
+		value
+	} = props
+
+	const scope = useMemo(() => {
+		return createScope({
+			id,
+			ids,
+			getRootNode: () => (getRootNode?.() ?? document) as Document | ShadowRoot
+		})
+	}, [id, ids, getRootNode])
 
 	const [hasGroupLabel, setHasGroupLabel] = useState(false)
 	const [hasGroupSupportingText, setHasGroupSupportingText] = useState(false)
@@ -148,8 +61,8 @@ export function useCheckboxGroup(
 
 	const groupDescribedBy =
 		[
-			hasGroupSupportingText && dom.getGroupSupportingTextId({ id, ids }),
-			hasGroupErrorText && invalid && dom.getGroupErrorTextId({ id, ids })
+			hasGroupSupportingText && dom.getGroupSupportingTextId(scope),
+			hasGroupErrorText && invalid && dom.getGroupErrorTextId(scope)
 		]
 			.filter(Boolean)
 			.join(' ') || undefined
@@ -183,15 +96,13 @@ export function useCheckboxGroup(
 		normalizeProps.element({
 			...parts.group.attrs,
 			role: 'group',
-			'aria-labelledby': hasGroupLabel
-				? dom.getGroupLabelId({ id, ids })
-				: undefined,
+			'aria-labelledby': hasGroupLabel ? dom.getGroupLabelId(scope) : undefined,
 			'aria-describedby': hasGroupLabel ? groupDescribedBy : undefined,
 			'aria-disabled': disabled || undefined,
 			'aria-readonly': readOnly || undefined,
 			'data-disabled': dataAttr(disabled),
 			'data-invalid': dataAttr(invalid),
-			id: dom.getGroupId({ id, ids }),
+			id: dom.getGroupId(scope),
 			className: 'checkbox__group'
 		})
 
@@ -200,21 +111,21 @@ export function useCheckboxGroup(
 			...parts.groupLabel.attrs,
 			'data-disabled': dataAttr(disabled),
 			'data-invalid': dataAttr(invalid),
-			id: dom.getGroupLabelId({ id, ids }),
+			id: dom.getGroupLabelId(scope),
 			className: 'checkbox__groupLabel'
 		})
 
 	const getGroupSupportingTextProps = () =>
 		normalizeProps.element({
 			...parts.groupSupportingText.attrs,
-			id: dom.getGroupSupportingTextId({ id, ids }),
+			id: dom.getGroupSupportingTextId(scope),
 			className: 'checkbox__groupSupportingText'
 		})
 
 	const getGroupErrorTextProps = () =>
 		normalizeProps.element({
 			...parts.groupErrorText.attrs,
-			id: dom.getGroupErrorTextId({ id, ids }),
+			id: dom.getGroupErrorTextId(scope),
 			className: 'checkbox__groupErrorText'
 		})
 
@@ -235,13 +146,13 @@ export function useCheckboxGroup(
 		hasGroupLabel,
 		groupDescribedBy,
 		disabled,
-		invalid,
-		required,
 		getGroupProps,
 		getGroupLabelProps,
 		getGroupSupportingTextProps,
 		getGroupErrorTextProps,
 		getItemProps,
-		register
+		invalid,
+		register,
+		required
 	}
 }

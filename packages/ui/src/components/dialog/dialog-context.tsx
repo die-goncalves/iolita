@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UseDialogReturn } from './use-dialog'
+import type { UseDialogReturn } from './dialog.types'
 
 export type DialogContextProps = UseDialogReturn | null
 export const DialogContext = createContext<DialogContextProps>(null)

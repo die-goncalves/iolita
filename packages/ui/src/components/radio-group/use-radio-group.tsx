@@ -1,67 +1,17 @@
-import type { Scope } from '@zag-js/core'
 import { dataAttr } from '@zag-js/dom-query'
-import {
-	type Api,
-	anatomy,
-	props as baseProps,
-	connect,
-	type ItemProps,
-	type Machine,
-	machine,
-	type Props
-} from '@zag-js/radio-group'
+import { connect, type ItemProps, machine } from '@zag-js/radio-group'
 import { normalizeProps, type PropTypes, useMachine } from '@zag-js/react'
 import { createSplitProps } from '@zag-js/utils'
-import { type EffectCallback, useId, useMemo, useState } from 'react'
-import type { DefaultPropKeys, UserProps } from '../../types/infer-types'
+import { useId, useMemo, useState } from 'react'
 import { removeUndefinedProps } from '../../utils/remove-undefined-props'
-
-declare module '@zag-js/radio-group' {
-	export interface ElementIds {
-		itemIndicator?: ((value: string) => string) | undefined
-		supportingText?: string | undefined
-		errorText?: string | undefined
-	}
-}
-
-const parts = anatomy
-	.extendWith('itemIndicator', 'supportingText', 'errorText')
-	.build()
-
-const dom = {
-	getErrorTextId: (ctx: Scope) =>
-		ctx.ids?.errorText ?? `radio-group:${ctx.id}:error-text`,
-	getItemIndicatorId: (ctx: Scope, value: string) =>
-		ctx.ids?.itemIndicator?.(value) ??
-		`radio-group:${ctx.id}:radio:item-indicator:${value}`,
-	getSupportingTextId: (ctx: Scope) =>
-		ctx.ids?.supportingText ?? `radio-group:${ctx.id}:supporting-text`
-}
-
-export type RadioGroupUserProps = UserProps<Machine>
-
-type RadioGroupApi<T extends PropTypes = PropTypes> = Api<T> & {
-	getErrorTextProps: () => T['p']
-	getItemIndicatorProps: (props: ItemProps) => T['element']
-	getSupportingTextProps: () => T['div']
-	invalid: boolean
-}
-
-export type UseRadioGroupReturn<T extends PropTypes = PropTypes> =
-	RadioGroupApi<T> & {
-		register: {
-			supportingText: EffectCallback
-			errorText: EffectCallback
-		}
-	}
-
-export type UseRadioGroupProps = Omit<Props, 'id'> & { id?: string }
-
-export const propKeys: (keyof UseRadioGroupProps)[] = baseProps
-
-export type PropsWithDefault = DefaultPropKeys<Machine>
-
-const defaultPropKeys: PropsWithDefault[] = ['orientation']
+import { parts } from './radio-group.anatomy'
+import * as dom from './radio-group.dom'
+import { defaultPropKeys } from './radio-group.props'
+import type {
+	PropsWithDefault,
+	UseRadioGroupProps,
+	UseRadioGroupReturn
+} from './radio-group.types'
 
 export function useRadioGroup<T extends PropTypes = PropTypes>(
 	props: UseRadioGroupProps
@@ -142,10 +92,10 @@ export function useRadioGroup<T extends PropTypes = PropTypes>(
 
 	return {
 		...api,
-		getRootProps,
-		getItemIndicatorProps,
-		getSupportingTextProps,
 		getErrorTextProps,
+		getItemIndicatorProps,
+		getRootProps,
+		getSupportingTextProps,
 		invalid,
 		register
 	}

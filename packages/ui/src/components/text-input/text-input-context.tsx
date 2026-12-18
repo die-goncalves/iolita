@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UseTextInputReturn } from './use-text-input'
+import type { UseTextInputReturn } from './text-input.types'
 
 export type TextInputContextProps = UseTextInputReturn | null
 export const TextInputContext = createContext<TextInputContextProps>(null)

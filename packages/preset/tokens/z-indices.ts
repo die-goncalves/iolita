@@ -1,5 +1,7 @@
-/*
- * https://github.com/chakra-ui/chakra-ui/blob/main/packages/react/src/theme/tokens/z-indices.ts
+/**
+ * Copied from Chakra UI (https://github.com/chakra-ui/chakra-ui)
+ * Source: https://github.com/chakra-ui/chakra-ui/blob/293136e2a890547e88bb65cf7b3edac71842dd07/packages/react/src/theme/tokens/z-indices.ts
+ * Copyright (c) 2019 Chakra Systems Inc. MIT License: see THIRD-PARTY-NOTICES
  */
 
 import { defineTokens } from '@pandacss/dev'

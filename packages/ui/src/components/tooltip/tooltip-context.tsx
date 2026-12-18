@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UseTooltipReturn } from './use-tooltip'
+import type { UseTooltipReturn } from './tooltip.types'
 
 export type TooltipContextProps = UseTooltipReturn | null
 export const TooltipContext = createContext<TooltipContextProps>(null)

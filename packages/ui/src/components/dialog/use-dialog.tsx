@@ -1,61 +1,16 @@
-import type { Scope } from '@zag-js/core'
-import {
-	type Api,
-	anatomy,
-	props as baseProps,
-	connect,
-	type Machine,
-	machine,
-	type Props
-} from '@zag-js/dialog'
+import { connect, machine } from '@zag-js/dialog'
 import { normalizeProps, type PropTypes, useMachine } from '@zag-js/react'
 import { createSplitProps } from '@zag-js/utils'
 import { useId } from 'react'
-import type { DefaultPropKeys, UserProps } from '../../types/infer-types'
 import { removeUndefinedProps } from '../../utils/remove-undefined-props'
-
-declare module '@zag-js/dialog' {
-	export interface ElementIds {
-		action?: string | undefined
-		headline?: string | undefined
-	}
-}
-
-const parts = anatomy.extendWith('action', 'headline').build()
-
-export type Parts = keyof typeof parts
-
-const dom = {
-	getActionId: (ctx: Scope) => ctx.ids?.action ?? `dialog:${ctx.id}:action`,
-	getHeadlineId: (ctx: Scope) =>
-		ctx.ids?.headline ?? `dialog:${ctx.id}:headline`
-}
-
-export type DialogUserProps = UserProps<Machine>
-
-export type DialogApi<T extends PropTypes = PropTypes> = Api<T> & {
-	getActionProps: () => T['element']
-	getHeadlineProps: () => T['element']
-}
-
-export type UseDialogReturn<T extends PropTypes = PropTypes> = DialogApi<T>
-
-export type UseDialogProps = Omit<Props, 'id'> & { id?: string }
-
-export const propKeys: (keyof UseDialogProps)[] = baseProps
-
-export type PropsWithDefault = DefaultPropKeys<Machine>
-
-const defaultPropKeys: PropsWithDefault[] = [
-	'closeOnEscape',
-	'closeOnInteractOutside',
-	'initialFocusEl',
-	'modal',
-	'preventScroll',
-	'restoreFocus',
-	'role',
-	'trapFocus'
-]
+import { parts } from './dialog.anatomy'
+import * as dom from './dialog.dom'
+import { defaultPropKeys } from './dialog.props'
+import type {
+	PropsWithDefault,
+	UseDialogProps,
+	UseDialogReturn
+} from './dialog.types'
 
 export function useDialog<T extends PropTypes = PropTypes>(
 	props: UseDialogProps
