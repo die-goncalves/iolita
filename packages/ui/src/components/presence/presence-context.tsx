@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UsePresenceReturn } from './use-presence'
+import type { UsePresenceReturn } from './presence.types'
 
 export type PresenceContextProps = UsePresenceReturn | null
 export const PresenceContext = createContext<PresenceContextProps>(null)

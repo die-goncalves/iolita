@@ -1,11 +1,4 @@
-import {
-	type Api,
-	props as baseProps,
-	connect,
-	type Machine,
-	machine,
-	type Props
-} from '@zag-js/checkbox'
+import { connect, machine } from '@zag-js/checkbox'
 import {
 	mergeProps,
 	normalizeProps,
@@ -14,26 +7,14 @@ import {
 } from '@zag-js/react'
 import { createSplitProps } from '@zag-js/utils'
 import { useId } from 'react'
-import type { DefaultPropKeys, UserProps } from '../../types/infer-types'
 import { removeUndefinedProps } from '../../utils/remove-undefined-props'
+import { defaultPropKeys } from './checkbox.props'
+import type {
+	PropsWithDefault,
+	UseCheckboxProps,
+	UseCheckboxReturn
+} from './checkbox.types'
 import { useCheckboxGroupContext } from './checkbox-group-context'
-
-export type CheckboxUserProps = UserProps<Machine>
-
-type CheckboxApi<T extends PropTypes = PropTypes> = Api<T> & {
-	invalid: boolean | undefined
-	value: string
-}
-
-export type UseCheckboxReturn<T extends PropTypes = PropTypes> = CheckboxApi<T>
-
-export type UseCheckboxProps = Omit<Props, 'id'> & { id?: string }
-
-export const propKeys: (keyof UseCheckboxProps)[] = baseProps
-
-export type PropsWithDefault = DefaultPropKeys<Machine>
-
-const defaultPropKeys: PropsWithDefault[] = ['value']
 
 export function useCheckbox<T extends PropTypes = PropTypes>(
 	props: UseCheckboxProps

@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { RadioGroup, type UseRadioGroupProps, useRadioGroup } from '.'
+import type { UseRadioGroupReturn } from './radio-group.types'
 import { useRadioGroupContext } from './radio-group-context'
 import { useRadioGroupStyleContext } from './radio-group-style-context'
-import type { UseRadioGroupReturn } from './use-radio-group'
 
 const options = ['option-1', 'option-2'] as const
 type Options = (typeof options)[number]

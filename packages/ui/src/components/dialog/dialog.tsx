@@ -10,6 +10,8 @@ import {
 	type ReactNode
 } from 'react'
 import { Slot } from '../../utils/slot'
+import { propKeys } from './dialog.props'
+import type { UseDialogProps, UseDialogReturn } from './dialog.types'
 import { DialogProvider, useDialogContext } from './dialog-context'
 import {
 	DialogStyleProvider,
@@ -19,12 +21,7 @@ import {
 	DialogVariantProvider,
 	useDialogVariantContext
 } from './dialog-variant-context'
-import {
-	propKeys,
-	type UseDialogProps,
-	type UseDialogReturn,
-	useDialog
-} from './use-dialog'
+import { useDialog } from './use-dialog'
 
 type RootProviderProps = DialogVariantProps & {
 	children: ReactNode

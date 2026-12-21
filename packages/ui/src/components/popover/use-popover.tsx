@@ -1,37 +1,14 @@
-import {
-	type Api,
-	props as baseProps,
-	connect,
-	type Machine,
-	machine,
-	type PositioningOptions,
-	type Props
-} from '@zag-js/popover'
+import { connect, machine, type PositioningOptions } from '@zag-js/popover'
 import { normalizeProps, useMachine } from '@zag-js/react'
 import { createSplitProps } from '@zag-js/utils'
 import { useId } from 'react'
-import type { DefaultPropKeys, UserProps } from '../../types/infer-types'
 import { removeUndefinedProps } from '../../utils/remove-undefined-props'
-
-export type PopoverUserProps = UserProps<Machine>
-
-export type UsePopoverReturn = Api
-
-export type UsePopoverProps = Omit<Props, 'id'> & { id?: string }
-
-export const propKeys: (keyof UsePopoverProps)[] = baseProps
-
-export type PropsWithDefault = DefaultPropKeys<Machine>
-
-const defaultPropKeys: PropsWithDefault[] = [
-	'autoFocus',
-	'closeOnEscape',
-	'closeOnInteractOutside',
-	'modal',
-	'portalled',
-	'positioning',
-	'restoreFocus'
-]
+import { defaultPropKeys } from './popover.props'
+import type {
+	PropsWithDefault,
+	UsePopoverProps,
+	UsePopoverReturn
+} from './popover.types'
 
 export function usePopover(props: UsePopoverProps): UsePopoverReturn {
 	const generatedId = useId()

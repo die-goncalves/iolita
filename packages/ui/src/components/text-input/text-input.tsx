@@ -4,22 +4,20 @@ import {
 	textInput
 } from '@iolita/styled-system/recipes'
 import { mergeProps } from '@zag-js/react'
+import { createSplitProps } from '@zag-js/utils'
 import {
 	type ComponentPropsWithoutRef,
 	forwardRef,
 	useLayoutEffect
 } from 'react'
+import { propKeys } from './text-input.props'
+import type { UseTextInputProps, UseTextInputReturn } from './text-input.types'
 import { TextInputProvider, useTextInputContext } from './text-input-context'
 import {
 	TextInputStyleProvider,
 	useTextInputStyleContext
 } from './text-input-style-context'
-import {
-	splitTextInputProps,
-	type UseTextInputProps,
-	type UseTextInputReturn,
-	useTextInput
-} from './use-text-input'
+import { useTextInput } from './use-text-input'
 
 type RootInnerProps = ComponentPropsWithoutRef<'div'>
 const RootInner = forwardRef<HTMLDivElement, RootInnerProps>(
@@ -63,10 +61,12 @@ type RootProps = Omit<
 	TextInputVariantProps
 export const Root = forwardRef<HTMLDivElement, RootProps>(
 	(props, forwardedRef) => {
-		const [rootProps, restProps] = splitTextInputProps(props)
+		const [textInputProps, restProps] =
+			createSplitProps<UseTextInputProps>(propKeys)(props)
+
 		const [variantProps, rootInnerProps] =
 			textInput.splitVariantProps(restProps)
-		const api = useTextInput(rootProps)
+		const api = useTextInput(textInputProps)
 		const style = textInput(variantProps)
 
 		return (

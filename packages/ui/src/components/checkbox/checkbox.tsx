@@ -11,26 +11,24 @@ import {
 	useLayoutEffect
 } from 'react'
 import { Slot } from '../../utils/slot'
+import { groupPropKeys, propKeys } from './checkbox.props'
+import type {
+	UseCheckboxGroupProps,
+	UseCheckboxProps,
+	UseCheckboxReturn
+} from './checkbox.types'
 import { CheckboxProvider, useCheckboxContext } from './checkbox-context'
 import {
-	CheckboxGroupContext,
+	CheckboxGroupProvider,
 	useCheckboxGroupContext
 } from './checkbox-group-context'
+import { IndicatorIcon } from './checkbox-icon'
 import {
 	CheckboxStyleProvider,
 	useCheckboxStyleContext
 } from './checkbox-style-context'
-import {
-	propKeys,
-	type UseCheckboxProps,
-	type UseCheckboxReturn,
-	useCheckbox
-} from './use-checkbox'
-import {
-	type CheckboxGroupUserProps,
-	splitCheckboxGroupProps,
-	useCheckboxGroup
-} from './use-checkbox-group'
+import { useCheckbox } from './use-checkbox'
+import { useCheckboxGroup } from './use-checkbox-group'
 
 type RootInnerProps = ComponentPropsWithoutRef<'label'>
 const RootInner = forwardRef<HTMLLabelElement, RootInnerProps>(
@@ -118,26 +116,7 @@ export const Indicator = forwardRef<HTMLDivElement, IndicatorProps>(
 
 		return (
 			<div {...mergedProps} className={mergedClassName} ref={forwardedRef}>
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					viewBox="0 0 48 48"
-					preserveAspectRatio="xMidYMid meet"
-					aria-hidden="true"
-					fill="currentColor"
-				>
-					<path
-						id="path-box"
-						d="M 6 6 L 6 42 L 42 42 L 42 6 L 6 6 z M 9 9 L 39 9 L 39 39 L 9 39 L 9 9 z "
-					/>
-					<path
-						id="path-check"
-						pathLength={1}
-						d="M 13.925,22.775 20.95,29.8 34.325,16.425"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth={3.04}
-					/>
-				</svg>
+				<IndicatorIcon />
 			</div>
 		)
 	}
@@ -170,17 +149,22 @@ export const HiddenInput = forwardRef<HTMLInputElement, HiddenInputProps>(
 )
 HiddenInput.displayName = 'Checkbox.HiddenInput'
 
-type GroupProps = ComponentPropsWithoutRef<'div'> & CheckboxGroupUserProps
+type GroupProps = Omit<
+	ComponentPropsWithoutRef<'div'>,
+	keyof UseCheckboxGroupProps
+> &
+	UseCheckboxGroupProps
 export const Group = forwardRef<HTMLDivElement, GroupProps>(
 	(props, forwardedRef) => {
-		const [groupProps, restProps] = splitCheckboxGroupProps(props)
+		const [groupProps, restProps] =
+			createSplitProps<UseCheckboxGroupProps>(groupPropKeys)(props)
 		const group = useCheckboxGroup(groupProps)
 		const mergedProps = mergeProps(group.getGroupProps(), restProps)
 
 		return (
-			<CheckboxGroupContext.Provider value={group}>
+			<CheckboxGroupProvider value={group}>
 				<div {...mergedProps} ref={forwardedRef} />
-			</CheckboxGroupContext.Provider>
+			</CheckboxGroupProvider>
 		)
 	}
 )
@@ -191,7 +175,9 @@ export const GroupLabel = forwardRef<HTMLDivElement, GroupLabelProps>(
 	(props, forwardedRef) => {
 		const group = useCheckboxGroupContext()
 		if (!group)
-			throw new Error('Checkbox.GroupLabel must be used within Checkbox.Group')
+			throw new Error(
+				'Checkbox.GroupLabel must be used within <Checkbox.Group />'
+			)
 
 		const mergedProps = mergeProps(group.getGroupLabelProps(), props)
 
@@ -212,7 +198,7 @@ export const GroupSupportingText = forwardRef<
 	const group = useCheckboxGroupContext()
 	if (!group)
 		throw new Error(
-			'Checkbox.GroupSupportingText must be used within Checkbox.Group'
+			'Checkbox.GroupSupportingText must be used within <Checkbox.Group />'
 		)
 
 	const mergedProps = mergeProps(group.getGroupSupportingTextProps(), props)
@@ -231,7 +217,7 @@ export const GroupErrorText = forwardRef<HTMLSpanElement, GroupErrorTextProps>(
 		const group = useCheckboxGroupContext()
 		if (!group)
 			throw new Error(
-				'Checkbox.GroupErrorText must be used within Checkbox.Group'
+				'Checkbox.GroupErrorText must be used within <Checkbox.Group />'
 			)
 
 		const mergedProps = mergeProps(group.getGroupErrorTextProps(), props)

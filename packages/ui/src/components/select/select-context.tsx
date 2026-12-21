@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UseSelectReturn } from './use-select'
+import type { UseSelectReturn } from './select.types'
 
 export type SelectContextProps = UseSelectReturn | null
 export const SelectContext = createContext<SelectContextProps>(null)

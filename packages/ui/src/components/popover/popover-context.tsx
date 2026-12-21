@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UsePopoverReturn } from './use-popover'
+import type { UsePopoverReturn } from './popover.types'
 
 export type PopoverContextProps = UsePopoverReturn | null
 export const PopoverContext = createContext<PopoverContextProps>(null)

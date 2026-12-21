@@ -12,17 +12,14 @@ import {
 	type ReactNode
 } from 'react'
 import { Slot } from '../../utils/slot'
+import { propKeys } from './popover.props'
+import type { UsePopoverProps, UsePopoverReturn } from './popover.types'
 import { PopoverProvider, usePopoverContext } from './popover-context'
 import {
 	PopoverStyleProvider,
 	usePopoverStyleContext
 } from './popover-style-context'
-import {
-	propKeys,
-	type UsePopoverProps,
-	type UsePopoverReturn,
-	usePopover
-} from './use-popover'
+import { usePopover } from './use-popover'
 
 type RootProviderProps = PopoverVariantProps & {
 	children: ReactNode

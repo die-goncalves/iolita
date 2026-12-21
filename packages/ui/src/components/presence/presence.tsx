@@ -6,12 +6,9 @@ import {
 } from 'react'
 import { useComposedRefs } from '../../utils/compose-refs'
 import { Slot } from '../../utils/slot'
+import type { UsePresenceProps, UsePresenceReturn } from './presence.types'
 import { PresenceProvider, usePresenceContext } from './presence-context'
-import {
-	type UsePresenceProps,
-	type UsePresenceReturn,
-	usePresence
-} from './use-presence'
+import { usePresence } from './use-presence'
 
 type RootProviderProps = { children: ReactNode; value: UsePresenceReturn }
 export function RootProvider({ children, value }: RootProviderProps) {

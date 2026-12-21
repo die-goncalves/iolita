@@ -5,11 +5,11 @@ import { userEvent } from 'vitest/browser'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { Menu, type UseMenuProps, useMenu } from '.'
 import * as stories from './menu.stories'
+import type { UseMenuReturn } from './menu.types'
 import { useMenuContext } from './menu-context'
 import { useMenuItemGroupContext } from './menu-item-group-context'
 import { useMenuOptionItemContext } from './menu-option-item-context'
 import { useMenuStyleContext } from './menu-style-context'
-import type { UseMenuReturn } from './use-menu'
 
 const { Overview } = composeStories(stories)
 

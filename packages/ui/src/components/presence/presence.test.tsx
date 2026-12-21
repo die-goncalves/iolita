@@ -2,11 +2,8 @@ import { createRef, useEffect, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, renderHook } from 'vitest-browser-react'
 import { Presence } from '.'
-import {
-	type UsePresenceProps,
-	type UsePresenceReturn,
-	usePresence
-} from './use-presence'
+import type { UsePresenceProps, UsePresenceReturn } from './presence.types'
+import { usePresence } from './use-presence'
 
 describe('presence', () => {
 	afterEach(async () => {

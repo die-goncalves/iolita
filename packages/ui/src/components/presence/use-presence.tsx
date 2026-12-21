@@ -1,35 +1,10 @@
-import {
-	type Api,
-	props as baseProps,
-	connect,
-	type Machine,
-	machine,
-	type Props
-} from '@zag-js/presence'
+import { connect, machine } from '@zag-js/presence'
 import { normalizeProps, useMachine } from '@zag-js/react'
-import type { UserProps } from '../../types/infer-types'
-
-export type PresenceUserProps = UserProps<Machine>
-
-type PresenceApi = Api & {
-	getPresenceProps: (props?: { activity?: boolean | undefined }) => {
-		'data-state'?: 'open' | 'closed' | undefined
-		hidden?: boolean | undefined
-	}
-	shouldUnmount: boolean
-	unmountOnExit?: boolean | undefined
-}
-
-export type UsePresenceReturn = PresenceApi
-
-export type UsePresenceProps = Props & {
-	unmountOnExit?: boolean | undefined
-}
-
-export const propKeys: (keyof UsePresenceProps)[] = [
-	...baseProps,
-	'unmountOnExit'
-]
+import type {
+	PresenceApi,
+	UsePresenceProps,
+	UsePresenceReturn
+} from './presence.types'
 
 export const usePresence = ({
 	unmountOnExit,

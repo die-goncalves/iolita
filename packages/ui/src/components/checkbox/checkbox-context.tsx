@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import type { UseCheckboxReturn } from './use-checkbox'
+import type { UseCheckboxReturn } from './checkbox.types'
 
 export type CheckboxContextProps = UseCheckboxReturn | null
 export const CheckboxContext = createContext<CheckboxContextProps>(null)
